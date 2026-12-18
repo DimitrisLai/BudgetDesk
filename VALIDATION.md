@@ -2,7 +2,7 @@
 
 Release preparation: 11 November 2026.
 
-Follow-up review, 14 November 2026: all 11 existing native Windows suites passed, **195 checks with no failures**, against the unchanged published 1.0.1 application. See [the complete review record](Reviews/2026-11-14.md) and [Windows run 43581892081](https://github.com/DimitrisLai/Home-Budget/actions/runs/43581892081). No application-source change or new executable was needed.
+Follow-up review, 14 November 2026: all 11 existing native Windows suites passed, **195 checks with no failures**, against the unchanged published 1.0.1 application. See [the complete review record](Reviews/2026-11-14.md) and [Windows run 43581892081](https://github.com/DimitrisLai/BudgetDesk/actions/runs/43581892081). No application-source change or new executable was needed.
 
 ## Version selection and retained application
 

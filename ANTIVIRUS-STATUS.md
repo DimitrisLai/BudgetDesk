@@ -21,7 +21,7 @@ A Bitdefender Advanced Threat Defense alert occurred during a second-launch test
 | Full application version | 1.0.1 |
 | Executable SHA-256 | `2b312bd79f3a835296d8f3f7b0386911a7c449e46f1b3106850de93c968fa7cd` |
 | Original checked candidate ZIP SHA-256 | `7003cf18e4de56a5c6712adf8165fda70fe28c1357dac244409a8bb249dff390` |
-| Original Windows checks | [Run 42411149445](https://github.com/DimitrisLai/Home-Budget/actions/runs/42411149445), 100 passed |
+| Original Windows checks | [Run 42411149445](https://github.com/DimitrisLai/BudgetDesk/actions/runs/42411149445), 100 passed |
 
 The final release ZIP has updated documentation and manual-test files, so its archive hash differs from the original candidate ZIP. Its application executable remains byte-identical. Packaging verifies all application source inputs, reruns the Windows checks and includes current test evidence and checksums.
 

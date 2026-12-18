@@ -11,7 +11,7 @@ The sections below record the investigation that started on 7 November 2026.
 | Original executable | BudgetDesk.exe v1.0.0, 215,552 bytes |
 | Executable SHA-256 | `87b4f64d4043309f14286844873b943ac236b6f47d442eda291ee343632dcb79` |
 | Original Windows ZIP SHA-256 | `2f21dc19e263827aa0783a0ac1c6860061c3344b140c809eed133fead111a0e4` |
-| Public source/build | [v1.0.0 source](https://github.com/DimitrisLai/Home-Budget/tree/v1.0.0/Source), [Windows build](https://github.com/DimitrisLai/Home-Budget/actions/runs/41706705308) |
+| Public source/build | [v1.0.0 source](https://github.com/DimitrisLai/BudgetDesk/tree/v1.0.0/Source), [Windows build](https://github.com/DimitrisLai/BudgetDesk/actions/runs/41706705308) |
 
 The user's [VirusTotal report](https://www.virustotal.com/gui/file/87b4f64d4043309f14286844873b943ac236b6f47d442eda291ee343632dcb79?nocache=1) matches the official GitHub executable hash exactly. The locally quarantined copy has not been independently hashed.
 
@@ -33,4 +33,4 @@ On 10 November Malwarebytes Support reported a database fix. On 11 November the 
 
 Full version 1.0.1 retains every budgeting feature from 1.0.0. The five isolated component executables are separate diagnostic builds and are not the full release.
 
-The released application retains SHA-256 `2b312bd79f3a835296d8f3f7b0386911a7c449e46f1b3106850de93c968fa7cd`, produced by [Windows run 42411149445](https://github.com/DimitrisLai/Home-Budget/actions/runs/42411149445) from commit `67a5e038329bb0430066a802e0821ebe7a7bf031`. The release workflow checks the reviewed archive hash and every current application source/configuration input, reruns native checks and repackages the same executable with updated documentation.
+The released application retains SHA-256 `2b312bd79f3a835296d8f3f7b0386911a7c449e46f1b3106850de93c968fa7cd`, produced by [Windows run 42411149445](https://github.com/DimitrisLai/BudgetDesk/actions/runs/42411149445) from commit `67a5e038329bb0430066a802e0821ebe7a7bf031`. The release workflow checks the reviewed archive hash and every current application source/configuration input, reruns native checks and repackages the same executable with updated documentation.
