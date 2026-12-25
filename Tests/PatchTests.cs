@@ -56,6 +56,30 @@ internal static class PatchTests
         Check(Directory.GetFiles(Path.Combine(folder, "Backups")).Any(p => File.ReadAllText(p) == "bad"), "explicit recovery retains unreadable file");
         Check(Program.DefaultFolder(false)==Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BudgetDesk","Data") && Program.DefaultFolder(true) != Program.DefaultFolder(false), "Final shares the stable data path and keeps demo data separate");
     }
+    static void Retention()
+    {
+        string folder = Path.Combine(root, "rolling");
+        string backups = Path.Combine(folder, "Backups");
+        Directory.CreateDirectory(backups);
+        var now = new DateTime(2090, 12, 31, 23, 59, 59, DateTimeKind.Utc).AddTicks(9999999);
+        string a = BudgetStore.NextBackupPath(backups, now);
+        File.WriteAllText(a, "old");
+        string b = BudgetStore.NextBackupPath(backups, now);
+        Check(String.CompareOrdinal(a,b)<0 && Path.GetFileName(b).StartsWith("budget-20910101-000000-0000000-"), "same-tick rotation advances across a year boundary");
+        string manual = Path.Combine(backups, "budget-000-manual.json");
+        File.WriteAllText(manual,"keep");
+        var store = new BudgetStore(folder);
+        var d=Data();
+        for(int i=0;i<26;i++)
+        {
+            d.Accounts[0].OpeningBalance = 10000 + i;
+            store.Save(d);
+        }
+        var values=Directory.GetFiles(backups,"budget-*.json").Where(f=>f!=manual)
+            .OrderBy(f=>f,StringComparer.Ordinal).Select(f=>BudgetStore.ReadBackup(f).Accounts[0].OpeningBalance);
+        Check(values.SequenceEqual(Enumerable.Range(5,20).Select(i=>10000m+i)), "clock rollback keeps exactly the newest 20 states in order");
+        Check(File.ReadAllText(manual)=="keep","retention excludes manually named JSON in the backup directory");
+    }
     static void Plans()
     {
         var d = Data();
@@ -128,7 +152,7 @@ internal static class PatchTests
     {
         samples=args[0]; root=Path.Combine(Path.GetTempPath(),"budget-patch-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
-        try { Storage(); Plans(); Rounding(); Logs(); Console.WriteLine(checks+" patch checks passed."); return 0; }
+        try { Storage(); Retention(); Plans(); Rounding(); Logs(); Console.WriteLine(checks+" patch checks passed."); return 0; }
         catch(Exception ex){ Console.Error.WriteLine("FAIL "+ex);return 1; }
         finally {Directory.Delete(root,true);}
     }

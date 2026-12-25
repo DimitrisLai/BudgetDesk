@@ -26,6 +26,8 @@ The separate RC1 budget stays in its own folder. If you entered real transaction
 
 Users upgrading from **2.026 Final** also get the intervening fixes for foreign-currency debit confirmations, exact category limits after renaming, filters after restore or deletion, staged exports and startup log fallback.
 
+**Automatic backups.** Rapid saves can share a Windows timestamp. Backup names now advance in order even when the clock repeats or goes backwards. The rotation keeps the 20 most recent automatic snapshots and excludes unrelated filenames.
+
 ## Verification
 
 The Windows package includes the source, three illustrated offline manuals, synthetic examples, per-file checksums and test logs. See **Support/Tests/Windows-CI-summary.txt** for the release build and executable hash. Run **Support/Check-Windows.cmd** to repeat the 21 suites locally. The EXE is unsigned. Keep normal protection enabled.

@@ -171,6 +171,7 @@ $evidence = @(
     ('Suite inventory: ' + ($suites -join ', ')),
     ('UTC: ' + [DateTime]::UtcNow.ToString('o')),
     ('OS: ' + [Environment]::OSVersion + ' / locale: ' + [CultureInfo]::CurrentCulture.Name),
+    'Retention checks cover rapid saves, equal timestamps, a backward clock step and preservation of manual backups.',
     'Screenshot helpers run only in separate test executables; the public executable contains no screen-capture API calls.',
     'Checks use synthetic data only. The ZIP includes the ten reviewed fixtures. No live budgets or test executables are included.',
     ('Executable SHA-256: ' + (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash.ToLowerInvariant())

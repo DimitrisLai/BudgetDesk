@@ -123,6 +123,31 @@ namespace BudgetDesk
             Ledger.Require(info.Exists && info.Length <= 32 * 1024 * 1024, "Select a Budget Desk JSON backup under 32 MB.");
             return Parse(File.ReadAllText(path, Encoding.UTF8));
         }
+        // A Windows clock tick can span several saves. Keep the existing file
+        // format but advance past the newest on-disk timestamp even after restart.
+        private const string BackupStamp = "yyyyMMdd-HHmmss-fffffff";
+        private static IEnumerable<FileInfo> Snapshots(string folder)
+        {
+            return new DirectoryInfo(folder).GetFiles("budget-*.json")
+                .Where(f => System.Text.RegularExpressions.Regex.IsMatch(f.Name,
+                    @"^budget-[0-9]{8}-[0-9]{6}-[0-9]{7}-[0-9a-f]{6}\.json$"))
+                .OrderByDescending(f => f.Name, StringComparer.Ordinal);
+        }
+        internal static string NextBackupPath(string folder, DateTime utc)
+        {
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var old in Snapshots(folder))
+            {
+                DateTime stamp;
+                if (!DateTime.TryParseExact(old.Name.Substring(7, 23), BackupStamp, culture,
+                    System.Globalization.DateTimeStyles.None, out stamp)) continue;
+                if (stamp.Ticks >= utc.Ticks) utc = stamp.AddTicks(1);
+                break;
+            }
+            return Path.Combine(folder, "budget-" + utc.ToString(BackupStamp, culture) +
+                "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".json");
+        }
+
         public void Save(BudgetData d)
         {
             Ledger.Validate(d);
@@ -139,13 +164,13 @@ namespace BudgetDesk
                 if (revision != null)
                 {
                     string backups = Path.Combine(Folder, "Backups"); Directory.CreateDirectory(backups);
-                    string backup = Path.Combine(backups, "budget-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".json");
+                    string backup = NextBackupPath(backups, DateTime.UtcNow);
                     File.Replace(temp, FilePath, backup);
                     revision = nextRevision;
                     // Cleanup failure must not report a successfully committed save as a failed write.
                     try
                     {
-                        foreach (FileInfo old in new DirectoryInfo(backups).GetFiles("budget-*.json").OrderByDescending(f => f.Name).Skip(20)) old.Delete();
+                        foreach (FileInfo old in Snapshots(backups).Skip(20)) old.Delete();
                     }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }

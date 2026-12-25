@@ -10,6 +10,8 @@
 
 [Upgrade instructions and examples](RELEASE-NOTES.md)
 
+- Preserve automatic backup order across identical Windows clock ticks and clock rollback. Limit rotation to automatic snapshot names.
+
 ## 2.026 Final · December 2026
 
 - Shipped the year-end edition with an itemized account-deletion review, editing paths and one-click removal of linked records. Transfer reversals and payee defaults are included in the review.
