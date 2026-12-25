@@ -147,6 +147,10 @@ function Build-Test {
 
 $exeHash = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $package 'EXE-SHA256.txt'), "$exeHash`n", [Text.UTF8Encoding]::new($false))
+Add-Type -AssemblyName System.Windows.Forms
+$workArea = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$desktopInfo = "Windows UI working area: $($workArea.Width) x $($workArea.Height)"
+Write-Host $desktopInfo
 $suites = @(Get-ChildItem -LiteralPath Tests -Filter '*Tests.cs' -File | Sort-Object Name | ForEach-Object BaseName)
 if ($suites.Count -ne 21) { throw 'Expected 21 suites.' }
 $runner = [IO.File]::ReadAllText((Join-Path $root 'WindowsRunner.cs'))
@@ -175,6 +179,8 @@ $evidence = @(
     ('Suite inventory: ' + ($suites -join ', ')),
     ('UTC: ' + [DateTime]::UtcNow.ToString('o')),
     ('OS: ' + [Environment]::OSVersion + ' / locale: ' + [CultureInfo]::CurrentCulture.Name),
+    $desktopInfo,
+    'History checks verify every displayed transaction ID across all pages after clearing filters.',
     'Retention checks cover rapid saves, equal timestamps, a backward clock step and preservation of manual backups.',
     'Screenshot helpers run only in separate test executables; the public executable contains no screen-capture API calls.',
     'Checks use synthetic data only. The ZIP includes the ten reviewed fixtures. No live budgets or test executables are included.',

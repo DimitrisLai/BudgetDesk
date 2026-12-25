@@ -59,6 +59,31 @@ internal static class ReviewTests
             if(amount.HasValue) ((NumericUpDown)Field(editor,"Monthly budget (EUR)")).Value = amount.Value;
         }, true);
     }
+    // A small desktop can fit fewer than six rows. Walk the actual pages,
+    // requiring every expected ID exactly once before asserting the count.
+    private static int VisibleHistory(MainForm form)
+    {
+        Application.DoEvents();
+        var pager = Tree(form).OfType<PagedGridPanel>().Single(x => x.Name == "EntriesPager");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        int start = pager.PageIndex, count = pager.PageCount;
+        pager.PageIndex = 0;
+        var next = Tree(pager).OfType<Button>().Single(b => b.Name == "EntriesPagerNext");
+        for (int page = 0; page < count; page++)
+        {
+            if (pager.PageIndex != page || next.Enabled != (page + 1 < count))
+                throw new Exception("History page navigation mismatch.");
+            foreach (DataGridViewRow row in pager.Grid.Rows)
+                if (!row.Visible || row.Tag == null || !seen.Add((string)row.Tag))
+                    throw new Exception("Invisible, unidentified or duplicated history row.");
+            if (next.Enabled) { next.PerformClick(); Application.DoEvents(); }
+        }
+        pager.PageIndex = start;
+        if (seen.Count != pager.ItemCount || !seen.SetEquals(form.Data.Entries.Select(e => e.Id)))
+            throw new Exception("History after clearing filters does not match the recorded entries.");
+        Console.WriteLine("History verified across " + count + " page(s) with " + seen.Count + " distinct rows.");
+        return seen.Count;
+    }
     private static void UiRegression(string folder)
     {
         var d = Ledger.Demo(DateTime.Today);
@@ -81,16 +106,16 @@ internal static class ReviewTests
             Equal(((DataGridView)grid.GetValue(form)).Rows.Count,0,"valid empty account filter is respected");
             form.ShowPage(0); form.Commit(x => Ledger.DeleteAccount(x,id)); form.ShowPage(1);
             Equal(account.GetValue(form),"","deleting a filtered account clears its hidden ID");
-            Equal(((DataGridView)grid.GetValue(form)).Rows.Count,6,"other transactions remain visible after account deletion");
+            Equal(VisibleHistory(form),6,"other transactions remain visible after account deletion");
             account.SetValue(form,""); string categoryId = form.Data.Categories.Last().Id;
             category.SetValue(form,categoryId);
             form.Commit(x => Ledger.DeleteCategory(x,categoryId));
             Equal(category.GetValue(form),"","deleting a filtered category clears its hidden ID");
-            Equal(((DataGridView)grid.GetValue(form)).Rows.Count,6,"other transactions remain visible after category deletion");
+            Equal(VisibleHistory(form),6,"other transactions remain visible after category deletion");
             account.SetValue(form,form.Data.Accounts[0].Id); category.SetValue(form,form.Data.Categories[0].Id);
             form.ShowPage(1); Equal(((DataGridView)grid.GetValue(form)).Rows.Count,1,"valid paired filters keep their selection");
             typeof(MainForm).GetMethod("DisplayBudget",Instance).Invoke(form,new object[]{Ledger.Demo(DateTime.Today)});
-            Equal(((DataGridView)grid.GetValue(form)).Rows.Count,6,"restoring a different budget clears stale filters");
+            Equal(VisibleHistory(form),6,"restoring a different budget clears stale filters");
             typeof(MainForm).GetField("allHistory",Instance).SetValue(form,true);
             typeof(MainForm).GetField("searchText",Instance).SetValue(form,"never found");
             typeof(MainForm).GetField("kindFilter",Instance).SetValue(form,"Transfer");
@@ -101,7 +126,7 @@ internal static class ReviewTests
             form.ShowPage(1);
             Check(((DataGridView)grid.GetValue(form)).Rows.Count==0,"old search hides all demo entries before restore");
             typeof(MainForm).GetMethod("DisplayRestoredBudget",Instance).Invoke(form,new object[]{BudgetStore.Clone(form.Data)});
-            Equal(((DataGridView)grid.GetValue(form)).Rows.Count,6,"restore clears text, kind and amount restrictions even when IDs match");
+            Equal(VisibleHistory(form),6,"restore clears text, kind and amount restrictions even when IDs match");
             Equal(typeof(MainForm).GetField("historyDateRange",Instance).GetValue(form),false,"restore clears date filter");
             Equal(typeof(MainForm).GetField("planWhen",Instance).GetValue(form),"All dates","restore clears plans filter");
             form.Close();

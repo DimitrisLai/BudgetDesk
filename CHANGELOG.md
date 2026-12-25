@@ -7,10 +7,9 @@
 - Default shared confirmations to No, protect data paths from log collisions and localize recovery guidance.
 - Include 21 Windows suites, distinct skipped status, recorded build hashes and separate reports for local rebuilds.
 - Include the 2.026.1 improvements to charge confirmations, category limits, filter reset, safe export and log fallback. Schema 8 and the normal data folder are unchanged.
+- Preserve automatic backup order across identical Windows clock ticks and clock rollback. Limit rotation to automatic snapshot names.
 
 [Upgrade instructions and examples](RELEASE-NOTES.md)
-
-- Preserve automatic backup order across identical Windows clock ticks and clock rollback. Limit rotation to automatic snapshot names.
 
 ## 2.026 Final · December 2026
 
