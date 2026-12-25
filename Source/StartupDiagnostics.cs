@@ -31,13 +31,19 @@ namespace BudgetDesk
                 try
                 {
                     string full = Path.GetFullPath(candidate);
+                    // Reserve live data and lock names for every profile, even through
+                    // folder aliases. Never create a directory with a reserved name.
+                    if (Array.Exists(full.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                        part => Reserved(part))) continue;
                     Directory.CreateDirectory(Path.GetDirectoryName(full));
-                    File.WriteAllText(full, "Budget Desk 2.026 Final startup report\r\n" +
+                    // Never overwrite an existing file passed as a startup log.
+                    using (var output = new StreamWriter(new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.Read), new UTF8Encoding(false)))
+                        output.Write("BudgetDesk 2.026.2 Final startup report\r\n" +
                         "UTC: " + DateTime.UtcNow.ToString("o") + "\r\n" +
                         "OS: " + Environment.OSVersion + "\r\n" +
                         "CLR: " + Environment.Version + "\r\n" +
                         "Process: " + (IntPtr.Size == 8 ? "64-bit" : "32-bit") + "\r\n" +
-                        "Budget data and account balances are not included.\r\n", new UTF8Encoding(false));
+                        "Budget data and account balances are not included.\r\n");
                     logPath = full;
                     break;
                 }
@@ -46,6 +52,12 @@ namespace BudgetDesk
             Stage("Enter application");
         }
 
+        internal static bool Reserved(string part)
+        {
+            string name = part.Split(':')[0].TrimEnd(new char[] { ' ', '.' });
+            return String.Equals(name, "budget.json", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(name, ".budgetdesk.lock", StringComparison.OrdinalIgnoreCase);
+        }
         internal static void Stage(string value)
         {
             stage = value;
@@ -70,14 +82,15 @@ namespace BudgetDesk
             Write(details);
             try { Console.Error.WriteLine(details); } catch (Exception) { }
             if (!showDialog) return;
-            string message = "Budget Desk could not open or continue.\r\n\r\n" + error.Message +
-                "\r\n\r\nStep: " + stage + (logPath == null ? "" : "\r\n\r\nReport:\r\n" + logPath) +
-                "\r\n\r\nPlease send the startup report so the exact failure can be fixed.";
+            string message = UiText.Get("BudgetDesk could not start or continue.") + "\r\n\r\n" + error.Message +
+                "\r\n\r\n" + UiText.Get("Step") + "  " + UiText.Get(stage) +
+                (logPath == null ? "" : "\r\n\r\n" + UiText.Get("Diagnostic report") + "\r\n" + logPath +
+                "\r\n\r\n" + UiText.Get("Check the report for personal information before sharing it with support."));
             try
             {
                 // A native dialog still works when System.Windows.Forms cannot load.
                 if (Environment.OSVersion.Platform == PlatformID.Win32NT)
-                    MessageBoxW(IntPtr.Zero, message, "Budget Desk startup error", 0x00000010 | 0x00010000 | 0x00040000);
+                    MessageBoxW(IntPtr.Zero, message, UiText.Get("BudgetDesk startup error"), 0x00000010 | 0x00010000 | 0x00040000);
             }
             catch (Exception) { }
         }

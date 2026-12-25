@@ -6,7 +6,6 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Windows.Forms;
 
 namespace BudgetDesk
@@ -52,6 +51,12 @@ namespace BudgetDesk
         { return new TextBox { BackColor = Surface, ForeColor = Ink, Text = value ?? "", Font = Font(11, false), Dock = DockStyle.Fill, Margin = new Padding(0, 10, 0, 8), MaxLength = 300 }; }
         internal static string MoneyText(decimal amount, string currency)
         { return amount.ToString("N2", CultureInfo.CurrentCulture) + " " + currency; }
+        internal static string PurchaseText(decimal amount, string purchaseCurrency, decimal quote, string accountCurrency)
+        {
+            if (String.IsNullOrEmpty(purchaseCurrency)) return MoneyText(amount, accountCurrency);
+            return MoneyText(amount, purchaseCurrency) + " → " +
+                MoneyText(Ledger.AccountAmount(amount, quote), accountCurrency);
+        }
         internal static DataGridView Grid()
         {
             DataGridView g = new DataGridView { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
@@ -260,7 +265,7 @@ namespace BudgetDesk
             UiText.Language = Data.Language; Theme.Dark = Data.Appearance == "dark";
             refreshPageLayout = null; currentPage = null;
             if (Controls.Count > 0) Controls[0].Dispose();
-            Text = "Budget Desk 2.026 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
+            Text = "BudgetDesk 2.026.2 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
             BackColor = Theme.Canvas;
             Font = Theme.Font(10, false); ForeColor = Theme.Ink; AutoScaleMode = AutoScaleMode.Dpi;
             TableLayoutPanel shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(26, 8, 26, 8), Margin = new Padding(0) };
@@ -272,7 +277,7 @@ namespace BudgetDesk
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 192));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 198));
-            Label title = Theme.Label("Budget Desk" + (demo ? UiText.Get("   /   DEMO") : ""), 24, true, Theme.Ink);
+            Label title = Theme.Label("BudgetDesk" + (demo ? UiText.Get("   /   DEMO") : ""), 24, true, Theme.Ink);
             header.Controls.Add(title, 0, 0);
             header.Controls.Add(Theme.Label(DateTime.Today.ToString("ddd, d MMM yyyy", UiText.Culture), 10, false, Theme.Muted), 1, 0);
             Button settings = Theme.Button(UiText.Get("Settings & backup"), false); settings.Name = "SettingsBackup"; settings.Anchor = AnchorStyles.Right;
@@ -309,6 +314,17 @@ namespace BudgetDesk
             ArmClock();
         }
 
+        private void DisplayRestoredBudget(BudgetData restored)
+        {
+            // Search and paging belong to the previous budget, even when some IDs happen to match.
+            accountFilter = categoryFilter = searchText = "";
+            kindFilter = "All types"; planWhen = "All dates";
+            historyDateRange = historyAmountRange = false;
+            entriesPageIndex = plansPageIndex = depositsPageIndex = goalsPageIndex = 0;
+            selectedBillId = null;
+            DisplayBudget(restored);
+        }
+
         // Save a validated working copy before publishing the change to the UI.
         public void Commit(Action<BudgetData> edit)
         {
@@ -321,8 +337,9 @@ namespace BudgetDesk
             try { action(); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Budget Desk", MessageBoxButtons.OK, MessageBoxIcon.Information); }
         }
+        internal const MessageBoxDefaultButton ConfirmationDefault = MessageBoxDefaultButton.Button2;
         private bool Confirm(string message)
-        { return MessageBox.Show(this, message, "Budget Desk", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; }
+        { return MessageBox.Show(this, message, "Budget Desk", MessageBoxButtons.YesNo, MessageBoxIcon.Question, ConfirmationDefault) == DialogResult.Yes; }
         // Wake at the next known deadline and also recheck the wall clock after sleep or clock changes.
         private void ArmClock()
         {
@@ -491,7 +508,7 @@ namespace BudgetDesk
             edit.Click += delegate { ActionSafely(delegate { BillEditor(selected()); }); };
             record.Click += delegate { ActionSafely(delegate {
                 RecurringBill bill = selected(); string id = bill.Id, occurrence = Ledger.OccurrenceKey(bill);
-                if (!Confirm(UiText.Get("Record ") + bill.Name + UiText.Get(" for ") + Theme.MoneyText(bill.Amount, Data.Accounts.First(x => x.Id == bill.AccountId).Currency) + UiText.Get("?\n\nIt will be deducted from its account and included in expenses."))) return;
+                if (!Confirm(UiText.Get("Record ") + bill.Name + UiText.Get(" for ") + Theme.PurchaseText(bill.Amount, bill.PurchaseCurrency, bill.ExchangeRate, Data.Accounts.First(x => x.Id == bill.AccountId).Currency) + UiText.Get("?\n\nIt will be deducted from its account and included in expenses."))) return;
                 Commit(d => {
                     var current = d.Bills.First(x => x.Id == id);
                     Ledger.Require(Ledger.OccurrenceKey(current) == occurrence, UiText.Get("This payment was already recorded. Review the next due date."));
@@ -529,7 +546,7 @@ namespace BudgetDesk
             Label detail = Theme.Label(detailText, 7.5f, paused, paused ? Color.White : ItemPalette.DetailColor(bill.ColorIndex, Theme.Muted)); detail.AutoEllipsis = true; fields.Controls.Add(detail, 0, 2); fields.SetColumnSpan(detail, 2);
             card.Controls.Add(fields);
             ToolTip tip = new ToolTip { InitialDelay = 250, AutoPopDelay = 15000 };
-            string text = bill.Name + "\n" + Theme.MoneyText(bill.Amount, bill.PurchaseCurrency ?? account.Currency) + UiText.Get("\nFrom: ") + account.Name + UiText.Get("\nNext due: ") + Ledger.DateLabel(Ledger.Iso(due), bill.DueTime) + UiText.Get("\nEvery ") + bill.Interval + " " + UiText.Get(bill.Unit).ToLower(UiText.Culture) + "\n" + (!bill.Enabled ? UiText.Get("Paused") : bill.AutoRecord ? UiText.Get("Automatic recording") : UiText.Get("Manual recording"));
+            string text = bill.Name + "\n" + Theme.PurchaseText(bill.Amount, bill.PurchaseCurrency, bill.ExchangeRate, account.Currency) + UiText.Get("\nFrom: ") + account.Name + UiText.Get("\nNext due: ") + Ledger.DateLabel(Ledger.Iso(due), bill.DueTime) + UiText.Get("\nEvery ") + bill.Interval + " " + UiText.Get(bill.Unit).ToLower(UiText.Culture) + "\n" + (!bill.Enabled ? UiText.Get("Paused") : bill.AutoRecord ? UiText.Get("Automatic recording") : UiText.Get("Manual recording"));
             card.AccessibleDescription = text;
             foreach (Control control in new Control[] { card, fields, title, amount, date, detail })
             {
@@ -710,6 +727,9 @@ namespace BudgetDesk
             filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28)); filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
             filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19)); filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
             ComboBox account = AccountChoices(accountFilter, true, !showPlans), category = CategoryChoices(categoryFilter, true);
+            // A deletion or restore can invalidate the saved selection. Query the IDs actually shown.
+            accountFilter = Icons.Selected(account);
+            categoryFilter = Icons.Selected(category);
             ComboBox kind = showPlans ? Strings(new[] { "All dates", "Next 30 days", "Overdue" }, planWhen) : Strings(new[] { "All types", "Expense", "Income", "Transfer" }, kindFilter);
             kind.Name = showPlans ? "PlanDateFilter" : "EntryTypeFilter";
             TextBox search = Theme.Text(searchText); search.AccessibleName = UiText.Get("Search descriptions"); search.Name = "EntrySearchText";
@@ -736,7 +756,7 @@ namespace BudgetDesk
                 if (showPlans)
                 {
                     if (!Confirm(UiText.Get("Delete this planned expense? It has not been deducted, so your balance will stay the same."))) return;
-                    Commit(d => d.PlannedExpenses.RemoveAll(x => x.Id == id));
+                    Commit(d => Ledger.DeletePlan(d, id));
                 }
                 else
                 {
@@ -793,9 +813,10 @@ namespace BudgetDesk
             }
             int wantedPage = resetPage ? 0 : entriesPageIndex;
             entriesPager.SetRows(rows, resetPage); entriesPager.PageIndex = wantedPage;
-            decimal filtered = list.Where(x => x.Kind == "Expense").Sum(x => categoryFilter == "" ? Ledger.EntryInBase(Data, x) : Ledger.CategoryExpenseInBase(Data, x, categoryFilter));
+            var reporting = new ReportingRows(Data, Data.Entries);
+            decimal filtered = list.Where(x => x.Kind == "Expense").Sum(x => categoryFilter == "" ? reporting.Amount(x) : reporting.Category(x, categoryFilter));
             filteredTotal.Text = list.Count + UiText.Get(" matching entries  /  Expenses across these results: ") + Theme.MoneyText(filtered, Data.BaseCurrency) + (allHistory ? UiText.Get("  /  Amount filters use the full entry in its transaction currency.") : UiText.Get("  /  Search payee, description, account or category."));
-            UpdateHistoryMetrics(list.Where(x => x.Kind == "Income").Sum(x => Ledger.EntryInBase(Data, x)), filtered);
+            UpdateHistoryMetrics(list.Where(x => x.Kind == "Income").Sum(x => reporting.Amount(x)), filtered);
         }
 
         private void OverviewPage()
@@ -817,9 +838,10 @@ namespace BudgetDesk
             PagedGridPanel overviewPager = new PagedGridPanel("OverviewPager"); DataGridView grid = overviewPager.Grid; Theme.Column(grid, "category", UiText.Get("CATEGORY"), 36); Theme.Column(grid, "actual", UiText.Get("SPENT"), 24); Theme.Column(grid, "budget", UiText.Get("BUDGET"), 23); Theme.Column(grid, "remaining", UiText.Get("LEFT"), 23);
             List<GridItem> categoryRows = new List<GridItem>();
             List<Entry> entries = Ledger.MonthEntries(Data, selectedMonth).Where(e => e.Kind == "Expense").ToList();
-            foreach (Category c in Data.Categories.OrderByDescending(c => entries.Sum(e => Ledger.CategoryExpenseInBase(Data, e, c.Id))))
+            var reporting = new ReportingRows(Data, entries);
+            foreach (Category c in Data.Categories.OrderByDescending(c => entries.Sum(e => reporting.Category(e, c.Id))))
             {
-                decimal actual = entries.Sum(e => Ledger.CategoryExpenseInBase(Data, e, c.Id));
+                decimal actual = entries.Sum(e => reporting.Category(e, c.Id));
                 decimal budget = c.MonthlyBudgetCzk / Ledger.Rate(Data, Data.BaseCurrency);
                 if (actual > 0) chart.Values.Add(new KeyValuePair<string, decimal>(c.DisplayName, actual));
                 GridItem item = new GridItem(c.Id, Icons.Named(c.DisplayName, c.Icon), Theme.MoneyText(actual, Data.BaseCurrency), budget > 0 ? Theme.MoneyText(budget, Data.BaseCurrency) : "—", budget > 0 ? Theme.MoneyText(budget - actual, Data.BaseCurrency) : "—");
@@ -1055,7 +1077,7 @@ namespace BudgetDesk
                 PaymentMoment date = new PaymentMoment(clicked, null, null, true, "ActualPaymentDate");
                 f.Field(UiText.Get("Description"), Theme.Label(plan.Description, 10, false, Theme.Ink));
                 f.Field(UiText.Get("Account"), Theme.Label(account.Name, 10, false, Theme.Ink));
-                f.Field(UiText.Get("Amount"), Theme.Label(Theme.MoneyText(plan.Amount, plan.PurchaseCurrency ?? account.Currency), 12, true, Theme.Ink));
+                f.Field(UiText.Get("Amount"), Theme.Label(Theme.PurchaseText(plan.Amount, plan.PurchaseCurrency, plan.ExchangeRate, account.Currency), 11, true, Theme.Ink));
                 f.Field(UiText.Get("Paid on / time"), date.Control);
                 f.Finish(delegate {
                     DateTime now = DateTime.Now;
@@ -1288,7 +1310,8 @@ namespace BudgetDesk
             {
                 TextBox name = Theme.Text(existing == null ? "" : existing.DisplayName); name.MaxLength = 60;
                 ComboBox icon = Icons.Picker(existing == null ? "Other" : existing.Icon);
-                NumericUpDown budget = Theme.Money(existing == null ? 0 : Decimal.Round(existing.MonthlyBudgetCzk / Ledger.Rate(Data, Data.BaseCurrency), 2)); budget.Minimum = 0;
+                decimal initialLimit = existing == null ? 0 : Decimal.Round(existing.MonthlyBudgetCzk / Ledger.Rate(Data, Data.BaseCurrency), 2);
+                NumericUpDown budget = Theme.Money(initialLimit); budget.Minimum = 0;
                 f.Field(UiText.Get("Category name"), name); f.Field(UiText.Get("Icon"), icon); f.Field(UiText.Get("Monthly budget (") + Data.BaseCurrency + ")", budget);
                 if (existing != null) f.ExtraButton(UiText.Get("Delete category"), delegate {
                     if (!Confirm(UiText.Get("Delete ") + existing.DisplayName + UiText.Get("? Categories in use cannot be deleted."))) throw new BudgetException(UiText.Get("Category kept."));
@@ -1298,7 +1321,10 @@ namespace BudgetDesk
                     Category c = existing == null ? new Category { Id = Ledger.NewId() } : d.Categories.First(x => x.Id == existing.Id);
                     if (existing == null || name.Text.Trim() != existing.DisplayName)
                     { c.DefaultNameKey = null; c.Name = name.Text.Trim(); }
-                    c.Icon = Icons.Selected(icon); c.MonthlyBudgetCzk = Decimal.Round(budget.Value * Ledger.Rate(d, d.BaseCurrency), 2);
+                    c.Icon = Icons.Selected(icon);
+                    // Round-trip only explicit edits. The displayed limit may already have lost a fraction of a cent.
+                    if (existing == null || budget.Value != initialLimit)
+                        c.MonthlyBudgetCzk = Decimal.Round(budget.Value * Ledger.Rate(d, d.BaseCurrency), 2);
                     if (existing == null) Ledger.AddCategory(d, c);
                 }); }); f.ShowDialog(owner);
             }
@@ -1308,13 +1334,13 @@ namespace BudgetDesk
         {
             bool plans = pageIndex == 1 && showPlans, history = pageIndex == 1 && !showPlans && allHistory;
             ActionSafely(delegate { using (SaveFileDialog f = new SaveFileDialog { Filter = UiText.Get("CSV file (*.csv)|*.csv"), FileName = plans ? "BudgetDesk-planned-expenses.csv" : history ? "BudgetDesk-history-results.csv" : "BudgetDesk-" + selectedMonth.ToString("yyyy-MM") + ".csv" })
-                if (f.ShowDialog(this) == DialogResult.OK) { File.WriteAllText(f.FileName, plans ? BudgetStore.PlansCsv(Data) : history ? BudgetStore.SearchCsv(Data, BuildEntrySearch()) : BudgetStore.Csv(Data, selectedMonth), new UTF8Encoding(true)); status.Text = plans ? UiText.Get("All pending one-off plans exported, irrespective of filters.") : history ? UiText.Get("All matching history entries exported, across every page.") : UiText.Get("Monthly CSV exported. It includes all entries in the selected month."); }
+                if (f.ShowDialog(this) == DialogResult.OK) { BudgetStore.ExportCsv(f.FileName, plans ? BudgetStore.PlansCsv(Data) : history ? BudgetStore.SearchCsv(Data, BuildEntrySearch()) : BudgetStore.Csv(Data, selectedMonth)); status.Text = plans ? UiText.Get("All pending one-off plans exported, irrespective of filters.") : history ? UiText.Get("All matching history entries exported, across every page.") : UiText.Get("Monthly CSV exported. It includes all entries in the selected month."); }
             });
         }
         private void ExportYearCsv()
         {
             ActionSafely(delegate { using (SaveFileDialog f = new SaveFileDialog { Filter = UiText.Get("CSV file (*.csv)|*.csv"), FileName = "BudgetDesk-" + selectedYear + ".csv" })
-                if (f.ShowDialog(this) == DialogResult.OK) { File.WriteAllText(f.FileName, BudgetStore.YearCsv(Data, selectedYear), new UTF8Encoding(true)); status.Text = UiText.Get("Year CSV exported. It includes all recorded entries in ") + selectedYear + UiText.Get("; unpaid plans are excluded."); }
+                if (f.ShowDialog(this) == DialogResult.OK) { BudgetStore.ExportCsv(f.FileName, BudgetStore.YearCsv(Data, selectedYear)); status.Text = UiText.Get("Year CSV exported. It includes all recorded entries in ") + selectedYear + UiText.Get("; unpaid plans are excluded."); }
             });
         }
         private void Settings()
@@ -1354,7 +1380,7 @@ namespace BudgetDesk
                         if (dialog.ShowDialog(f) != DialogResult.OK) return;
                         BudgetData restored = BudgetStore.ReadBackup(dialog.FileName);
                         if (!Confirm(UiText.Get("Replace the current budget with this backup?\n\n") + restored.Accounts.Count + UiText.Get(" accounts, ") + UiText.Format("{0} term deposits, ", restored.TermDeposits.Count) + restored.Entries.Count + UiText.Get(" entries, ") + restored.Bills.Count + UiText.Get(" recurring payments, ") + restored.PlannedExpenses.Count + UiText.Get(" plans and ") + restored.Goals.Count + UiText.Get(" goals, ") + restored.Templates.Count + UiText.Get(" templates and ") + restored.Payees.Count + UiText.Get(" payees.\nYour current data will be kept in the automatic Backups folder."))) return;
-                        Store.Save(restored); DisplayBudget(restored); status.Text = UiText.Get("Backup restored. Automatic due payments will be checked when this window closes."); f.Close();
+                        Store.Save(restored); DisplayRestoredBudget(restored); status.Text = UiText.Get("Backup restored. Automatic due payments will be checked when this window closes."); f.Close();
                     }
                 }); };
                 f.Finish(delegate {

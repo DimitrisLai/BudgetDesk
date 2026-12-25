@@ -1,5 +1,15 @@
 # Budget Desk — changelog
 
+## 2.026.2 Final · 25 December 2026
+
+- Lock the active data folder, detect external file changes and recheck a planned expense after the delete prompt.
+- Allocate reporting cents by month and transaction type consistently in CSV, search, categories and annual totals. Keep original debits unchanged.
+- Default shared confirmations to No, protect data paths from log collisions and localize recovery guidance.
+- Include 21 Windows suites, distinct skipped status, recorded build hashes and separate reports for local rebuilds.
+- Include the 2.026.1 improvements to charge confirmations, category limits, filter reset, safe export and log fallback. Schema 8 and the normal data folder are unchanged.
+
+[Upgrade instructions and examples](RELEASE-NOTES.md)
+
 ## 2.026 Final · December 2026
 
 - Shipped the year-end edition with an itemized account-deletion review, editing paths and one-click removal of linked records. Transfer reversals and payee defaults are included in the review.

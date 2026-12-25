@@ -4,13 +4,13 @@ Repository: [DimitrisLai/BudgetDesk](https://github.com/DimitrisLai/BudgetDesk).
 
 ## What happens automatically
 
-The **Build and publish Windows release** workflow runs the existing accounting, compatibility, UI and quick-entry/search suites on Windows, and starts the real executable with separate empty/demo data and a log-fallback case. It packages the tested app with source, documentation, screenshots and the repository's MIT license. Pull requests run the checks without publishing; main-branch release pushes publish only after the checks pass.
+The **Build and publish Windows release** workflow runs 21 suites on Windows. The executable starts with isolated empty and demo budgets, an unwritable log path and a reserved log path. Ten synthetic test inputs are checked against tools/Synthetic-Inputs.sha256. The build rejects unlisted fixtures, runtime JSON, ZIPs, DLLs and executables from the source tree. It packages the tested app with source, documentation, screenshots and the repository's MIT license. Pull requests run the checks without publishing; main-branch release pushes publish only after the checks pass.
 
 For 1.0.1, it downloads the successful review artifact from run 42411149445, verifies the pinned ZIP and executable SHA-256 values, compares every application source file plus configuration and VERSION, and retains the exact reviewed executable. Later versions compile a new executable normally. Updating release documentation does not rebuild the retained 1.0.1 binary.
 
 The workflow verifies all internal checksums and the completed ZIP. It creates a draft release, downloads and checks the uploaded assets, then publishes the release as latest. It does not overwrite an existing version. Failed builds or checks stop publication.
 
-Users download the attached **BudgetDesk_v2.26.0_Windows.zip** from [Releases](https://github.com/DimitrisLai/BudgetDesk/releases), extract it and run BudgetDesk.exe. The second asset, **SHA256SUMS.txt**, contains the ZIP checksum. GitHub also supplies source-code archives.
+Users download the attached **BudgetDesk_v2.26.2_Windows.zip** from [Releases](https://github.com/DimitrisLai/BudgetDesk/releases), extract it and run BudgetDesk.exe. The second asset, **SHA256SUMS.txt**, contains the ZIP checksum. GitHub also supplies source-code archives.
 
 ## Prepare the next version
 

@@ -1,0 +1,142 @@
+{
+  "SchemaVersion": 7,
+  "BaseCurrency": "CZK",
+  "Language": "el",
+  "Appearance": "light",
+  "Rates": {
+    "CZK": 1,
+    "EUR": 25
+  },
+  "Accounts": [
+    {
+      "Id": "B",
+      "Name": "Bank",
+      "Icon": "Bank",
+      "Currency": "CZK",
+      "OpeningBalance": 10000,
+      "OpeningDate": "2025-01-01",
+      "ColorIndex": 2
+    },
+    {
+      "Id": "C",
+      "Name": "Cash",
+      "Icon": "Bank",
+      "Currency": "CZK",
+      "OpeningBalance": 1000,
+      "OpeningDate": "2025-01-01",
+      "ColorIndex": 7
+    }
+  ],
+  "Categories": [
+    {
+      "Id": "c0",
+      "Name": "Groceries",
+      "DefaultNameKey": "Groceries",
+      "Icon": "Basket",
+      "MonthlyBudgetCzk": 1000
+    },
+    {
+      "Id": "c1",
+      "Name": "Eating out",
+      "DefaultNameKey": "Eating out",
+      "Icon": "Coffee",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c2",
+      "Name": "Transport",
+      "DefaultNameKey": "Transport",
+      "Icon": "Car",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c3",
+      "Name": "Home",
+      "DefaultNameKey": "Home",
+      "Icon": "Home",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c4",
+      "Name": "Health",
+      "DefaultNameKey": "Health",
+      "Icon": "Health",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c5",
+      "Name": "Shopping",
+      "DefaultNameKey": "Shopping",
+      "Icon": "Bag",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c6",
+      "Name": "Bills",
+      "DefaultNameKey": "Bills",
+      "Icon": "Bolt",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c7",
+      "Name": "Entertainment",
+      "DefaultNameKey": "Entertainment",
+      "Icon": "Music",
+      "MonthlyBudgetCzk": 0
+    }
+  ],
+  "Entries": [
+    {
+      "Id": "tx1",
+      "Kind": "Income",
+      "Date": "2026-11-03",
+      "Time": "08:00:00",
+      "AccountId": "B",
+      "Description": "Μισθός",
+      "Amount": 2000,
+      "RateToCzk": 1,
+      "ColorIndex": 12
+    },
+    {
+      "Id": "tx2",
+      "Kind": "Transfer",
+      "Date": "2026-11-03",
+      "Time": "09:30:15",
+      "AccountId": "B",
+      "Description": "Bank προς Cash",
+      "Amount": 500,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "ToAccountId": "C",
+      "ReceivedAmount": 500
+    },
+    {
+      "Id": "tx3",
+      "Kind": "Expense",
+      "Date": "2026-11-03",
+      "Time": "17:05:20",
+      "AccountId": "C",
+      "Description": "Αγορά \"Α\", Praha",
+      "Amount": 1000,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "Splits": [
+        {
+          "CategoryId": "c0",
+          "Amount": 600
+        },
+        {
+          "CategoryId": "c2",
+          "Amount": 400
+        }
+      ],
+      "Payee": "Test Market"
+    }
+  ],
+  "Bills": [],
+  "PlannedExpenses": [],
+  "Goals": [],
+  "Payees": [],
+  "Templates": [],
+  "ProcessedOccurrences": []
+}

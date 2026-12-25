@@ -1,0 +1,76 @@
+{
+  "SchemaVersion": 8,
+  "BaseCurrency": "CZK",
+  "Language": "el",
+  "Appearance": "light",
+  "Rates": {
+    "CZK": 1
+  },
+  "Accounts": [],
+  "TermDeposits": [],
+  "Categories": [
+    {
+      "Id": "c0",
+      "Name": "Groceries",
+      "DefaultNameKey": "Groceries",
+      "Icon": "Basket",
+      "MonthlyBudgetCzk": 1000
+    },
+    {
+      "Id": "c1",
+      "Name": "Eating out",
+      "DefaultNameKey": "Eating out",
+      "Icon": "Coffee",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c2",
+      "Name": "Transport",
+      "DefaultNameKey": "Transport",
+      "Icon": "Car",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c3",
+      "Name": "Home",
+      "DefaultNameKey": "Home",
+      "Icon": "Home",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c4",
+      "Name": "Health",
+      "DefaultNameKey": "Health",
+      "Icon": "Health",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c5",
+      "Name": "Shopping",
+      "DefaultNameKey": "Shopping",
+      "Icon": "Bag",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c6",
+      "Name": "Bills",
+      "DefaultNameKey": "Bills",
+      "Icon": "Bolt",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c7",
+      "Name": "Entertainment",
+      "DefaultNameKey": "Entertainment",
+      "Icon": "Music",
+      "MonthlyBudgetCzk": 0
+    }
+  ],
+  "Entries": [],
+  "Bills": [],
+  "PlannedExpenses": [],
+  "Goals": [],
+  "Payees": [],
+  "Templates": [],
+  "ProcessedOccurrences": []
+}

@@ -1,18 +1,16 @@
-# BudgetDesk 2.026 Final
+# BudgetDesk 2.026.2 Final
 
 Track the money in your wallet, bank accounts and term deposits in one offline Windows app. Record a purchase in the currency on the receipt, see which bills are coming up, and check where your money went at the end of the month. Your budget stays in a local JSON file. Available in English, Greek and Czech.
 
-[![Download for Windows · 2.026 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.0/BudgetDesk_v2.26.0_Windows.zip)
+[![Download for Windows · 2.026.2 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026.2_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.2/BudgetDesk_v2.26.2_Windows.zip)
 
-[![Windows build · passed](https://img.shields.io/badge/Windows_build-passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
-[![Windows tests · 344 passed](https://img.shields.io/badge/Windows_tests-344_passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
-[![Account deletion · 36 passed](https://img.shields.io/badge/Account_deletion-36_passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
-[![Term deposits · 37 passed](https://img.shields.io/badge/Term_deposits-37_passed-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145859779624)
-[![ZIP and SHA-256 · verified](https://img.shields.io/badge/ZIP_and_SHA--256-verified-237647?style=flat-square)](https://github.com/DimitrisLai/BudgetDesk/actions/runs/47579144854/job/145860171465)
+[Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.2) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
-[Release notes and SHA-256 checksum](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.0) · [User manuals](#user-manuals) · [Windows checks](#build-and-verification)
+## Why update?
 
-**2.026 Final closes the 2026 release cycle.** Everyday use will guide the decision on one further major update in 2027. [First-quarter ideas (Greek)](BudgetDesk_Q1_2027.md)
+**2.026.2 Final** helps protect your budget when another window or program accesses the same data. The app locks its data folder and checks for external changes before saving. If a scheduled expense posts while a delete prompt is open, it warns you and keeps the recorded payment. Common Yes/No prompts now default to **No**.
+
+Monthly, annual and CSV figures use a shared rounding rule. For example, four separate 1 CZK charges at 26 CZK/EUR add up to €0.15 in the monthly report and in the CSV. The underlying debit stays 4 CZK. [See the seven fixes and how they work](RELEASE-NOTES.md).
 
 ## Before you delete an account
 
@@ -22,7 +20,9 @@ Open an account card and choose **Delete account** for an itemized review of ent
 
 On Windows 10 or 11, extract the entire ZIP and open **BudgetDesk/BudgetDesk.exe**. The application uses .NET Framework 4.5 or later. The launch folder contains the executable, its configuration, **Manuals** and **Support**.
 
-To update, open the previous version, export a JSON backup in **Settings & backup**, then close the old window. Extract the new ZIP into a new folder. Your normal budget opens from `%LOCALAPPDATA%\BudgetDesk\Data`. Earlier data migrates to schema 8. Existing budgets start with an empty term-deposit list. Saved item colors carry over. One-off plans retain their recording settings. Old transactions keep their original dates and values, with unknown times left blank. Keep the pre-update backup if you need to reopen your budget in an older version.
+To update, open the previous version, export a JSON backup in **Settings & backup**, then close the old window. Extract the new ZIP into a new folder. Your normal budget opens from `%LOCALAPPDATA%\BudgetDesk\Data`. This version keeps schema 8. Older budgets without term deposits start with an empty deposit list. Saved item colors carry over. One-off plans retain their recording settings. Old transactions keep their original dates and values, with unknown times left blank. Keep the pre-update backup if you need to reopen your budget in an older version.
+
+**If you used 2.026.2 RC1**, its separate test budget is untouched. Export the two budgets separately if you entered real data in both. Restore replaces the open budget. Review a copy in the sandbox before transferring any missing transactions.
 
 ## User manuals
 
@@ -51,17 +51,8 @@ In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test bud
 
 ## Build and verification
 
-The 2.026 Final build passed **344 checks across 16 suites** on Windows Server 2022. The ZIP includes the suite logs, covering the following areas.
+The Windows release workflow builds the executable against the .NET Framework 4.5 reference assemblies, runs 21 suites and verifies both the ZIP and its checksums before publishing. Two suites inspect or launch the EXE. The other 19 compile the application source into test programs. See the [release workflow runs](https://github.com/DimitrisLai/BudgetDesk/actions/workflows/release.yml) and the evidence inside the ZIP under `Support/Tests/Windows-CI-*.txt`.
 
-| Tested area | Checks |
-| --- | ---: |
-| Accounting, term deposits and account deletion | 108 |
-| Quick entry, search, savings goals and split purchases | 77 |
-| Annual plans and version-specific feature regressions | 100 |
-| Interface, layout, resizing, account refresh and ordering | 53 |
-| Framework compatibility and application startup | 6 |
+To repeat the checks, extract the full Windows package and run `Support/Check-Windows.cmd`. A successful run ends with **PASS - All 21 suites completed successfully (packaged)** and writes `Support/Windows-results.txt`. A skipped run is separate from success. Use `Support/Check-Windows.cmd /rebuilt` for a fresh local rebuild with a separate report.
 
-
-The repository includes C# source, Windows launchers and the native test suites. **Rebuild-Windows.cmd** builds locally. The Windows release workflow compiles the app, exercises its accounting, compatibility, interface and startup, and checks the archive before publication. The ZIP includes the run results under **Support/Tests/Windows-CI-*.txt** and a file-by-file SHA-256 manifest in **Support**. The open feature ideas are included in **Support/IDEAS.md**.
-
-[Release notes](RELEASE-NOTES.md) · [Version history](CHANGELOG.md) · [Release workflow](GITHUB-PUBLISHING.md) · [Ideas](IDEAS.md) · [MIT license](LICENSE)
+The EXE is unsigned. Use the published ZIP checksum to check the download. Keep a separate JSON backup. [Release notes](RELEASE-NOTES.md) · [Version history](CHANGELOG.md) · [Build guide](GITHUB-PUBLISHING.md) · [Ideas for 2027](BudgetDesk_Q1_2027.md) · [MIT license](LICENSE)

@@ -1,0 +1,185 @@
+{
+  "SchemaVersion": 8,
+  "BaseCurrency": "CZK",
+  "Language": "el",
+  "Appearance": "light",
+  "Rates": {
+    "CZK": 1,
+    "EUR": 25
+  },
+  "Accounts": [
+    {
+      "Id": "B",
+      "Name": "Bank",
+      "Icon": "Bank",
+      "Currency": "CZK",
+      "OpeningBalance": 10000,
+      "OpeningDate": "2025-01-01",
+      "ColorIndex": 2
+    },
+    {
+      "Id": "C",
+      "Name": "Cash",
+      "Icon": "Bank",
+      "Currency": "CZK",
+      "OpeningBalance": 1000,
+      "OpeningDate": "2025-01-01",
+      "ColorIndex": 7
+    }
+  ],
+  "TermDeposits": [],
+  "Categories": [
+    {
+      "Id": "c0",
+      "Name": "Groceries",
+      "DefaultNameKey": "Groceries",
+      "Icon": "Basket",
+      "MonthlyBudgetCzk": 1000
+    },
+    {
+      "Id": "c1",
+      "Name": "Eating out",
+      "DefaultNameKey": "Eating out",
+      "Icon": "Coffee",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c2",
+      "Name": "Transport",
+      "DefaultNameKey": "Transport",
+      "Icon": "Car",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c3",
+      "Name": "Home",
+      "DefaultNameKey": "Home",
+      "Icon": "Home",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c4",
+      "Name": "Health",
+      "DefaultNameKey": "Health",
+      "Icon": "Health",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c5",
+      "Name": "Shopping",
+      "DefaultNameKey": "Shopping",
+      "Icon": "Bag",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c6",
+      "Name": "Bills",
+      "DefaultNameKey": "Bills",
+      "Icon": "Bolt",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c7",
+      "Name": "Entertainment",
+      "DefaultNameKey": "Entertainment",
+      "Icon": "Music",
+      "MonthlyBudgetCzk": 0
+    }
+  ],
+  "Entries": [
+    {
+      "Id": "tx1",
+      "Kind": "Income",
+      "Date": "2025-12-31",
+      "Time": "23:59:59",
+      "AccountId": "B",
+      "Description": "December",
+      "Amount": 10,
+      "RateToCzk": 1,
+      "ColorIndex": 12
+    },
+    {
+      "Id": "tx2",
+      "Kind": "Expense",
+      "Date": "2026-01-01",
+      "Time": "00:00:00",
+      "AccountId": "B",
+      "Description": "January",
+      "Amount": 15,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "CategoryId": "c0"
+    },
+    {
+      "Id": "tx3",
+      "Kind": "Income",
+      "Date": "2026-11-30",
+      "Time": "12:30:00",
+      "AccountId": "B",
+      "Description": "November",
+      "Amount": 200,
+      "RateToCzk": 1,
+      "ColorIndex": 12
+    }
+  ],
+  "Bills": [
+    {
+      "Id": "b1",
+      "Name": "End of month",
+      "Icon": "Bolt",
+      "AccountId": "B",
+      "CategoryId": "c6",
+      "Amount": 31,
+      "AnchorDate": "2027-01-31",
+      "DueTime": "15:30:00",
+      "Interval": 1,
+      "Unit": "Months",
+      "Enabled": true,
+      "AutoRecord": false,
+      "ColorIndex": 6
+    },
+    {
+      "Id": "b2",
+      "Name": "Leap day",
+      "Icon": "Bolt",
+      "AccountId": "B",
+      "CategoryId": "c6",
+      "Amount": 29,
+      "AnchorDate": "2028-02-29",
+      "DueTime": "15:30:00",
+      "Interval": 1,
+      "Unit": "Years",
+      "Enabled": true,
+      "AutoRecord": false,
+      "ColorIndex": 6
+    }
+  ],
+  "PlannedExpenses": [
+    {
+      "Id": "p1",
+      "Description": "Plan 2026",
+      "AccountId": "B",
+      "CategoryId": "c6",
+      "Amount": 900,
+      "DueDate": "2026-12-31",
+      "DueTime": "14:20:00",
+      "AutoRecord": false,
+      "ColorIndex": 9
+    },
+    {
+      "Id": "p2",
+      "Description": "Plan 2027",
+      "AccountId": "B",
+      "CategoryId": "c6",
+      "Amount": 100,
+      "DueDate": "2027-01-01",
+      "DueTime": "14:20:00",
+      "AutoRecord": false,
+      "ColorIndex": 9
+    }
+  ],
+  "Goals": [],
+  "Payees": [],
+  "Templates": [],
+  "ProcessedOccurrences": []
+}

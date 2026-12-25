@@ -83,7 +83,7 @@ namespace BudgetDesk
                 }
                 try
                 {
-                    delete(includesRecords);
+                    this.delete(includesRecords);
                     DialogResult = DialogResult.OK;
                 }
                 catch (Exception ex) { MessageBox.Show(this, ex.Message, UiText.Get("Please check"), MessageBoxButtons.OK, MessageBoxIcon.Information); }
@@ -126,10 +126,7 @@ namespace BudgetDesk
             foreach (var e in links.Entries.OrderByDescending(x => x.Date, StringComparer.Ordinal).ThenByDescending(x => x.Time, StringComparer.Ordinal))
             {
                 string name = Join(e.Description, e.Payee, category(e.CategoryId));
-                string currency = e.PurchaseCurrency ?? accounts[e.AccountId].Currency;
-                string money = Theme.MoneyText(e.Amount, currency);
-                if (!String.IsNullOrEmpty(e.PurchaseCurrency))
-                    money += " → " + Theme.MoneyText(Ledger.AccountAmount(e.Amount, e.ExchangeRate), accounts[e.AccountId].Currency);
+                string money = Theme.PurchaseText(e.Amount, e.PurchaseCurrency, e.ExchangeRate, accounts[e.AccountId].Currency);
                 if (e.Kind == "Transfer")
                 {
                     var to = accounts[e.ToAccountId];
@@ -141,15 +138,13 @@ namespace BudgetDesk
             }
             foreach (var b in links.Bills.OrderBy(b => b.Name, UiText.Comparer))
             {
-                string code = b.PurchaseCurrency ?? account.Currency;
                 Add(rows, "b", b.Id, UiText.Get("Recurring payments"), Ledger.Iso(Ledger.DueDate(b)), b.DueTime,
-                    Join(b.Name, b.Enabled ? "" : UiText.Get("Paused"), category(b.CategoryId)), Theme.MoneyText(b.Amount,code), b.Amount, "Recurring payments");
+                    Join(b.Name, b.Enabled ? "" : UiText.Get("Paused"), category(b.CategoryId)), Theme.PurchaseText(b.Amount, b.PurchaseCurrency, b.ExchangeRate, account.Currency), b.Amount, "Recurring payments");
             }
             foreach (var p in links.Plans.OrderBy(p => p.DueDate, StringComparer.Ordinal))
             {
-                string code = p.PurchaseCurrency ?? account.Currency;
                 Add(rows, "p", p.Id, UiText.Get("Planned expenses"), p.DueDate, p.DueTime, Join(p.Description, category(p.CategoryId)),
-                    Theme.MoneyText(p.Amount,code), p.Amount, "Future / planned");
+                    Theme.PurchaseText(p.Amount, p.PurchaseCurrency, p.ExchangeRate, account.Currency), p.Amount, "Future / planned");
             }
             foreach (var t in links.Templates.OrderBy(t => t.Name, UiText.Comparer))
             {

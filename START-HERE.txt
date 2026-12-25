@@ -1,4 +1,4 @@
-BUDGET DESK 2.026 Final — WINDOWS
+BUDGET DESK 2.026.2 Final — WINDOWS
 
 Updating? First export a JSON backup in the old app under Settings & backup,
 then close it. Extract the entire new ZIP to a new folder.
@@ -17,6 +17,11 @@ The illustrated manuals include the palette and examples for all six tabs.
 Open Settings & backup to select the interface language and Light or Dark.
 New automatic one-off expenses post at the scheduled time. Existing plans
 keep their manual setting until you edit them.
+The normal folder remains %LOCALAPPDATA%\BudgetDesk\Data. RC1 records stay
+separate. Restore replaces all records in the open budget. Keep both backups
+if you worked in the RC1 and stable versions.
+Support/Check-Windows.cmd runs 21 Windows test suites and writes Windows-results.txt.
+Support/START-HERE-EL.md contains the Greek upgrade and troubleshooting guide.
 Support/IDEAS.md lists ideas for future versions.
 
 In the source checkout the commands and supporting documents are at the root.

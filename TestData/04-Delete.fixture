@@ -1,0 +1,273 @@
+{
+  "SchemaVersion": 8,
+  "BaseCurrency": "CZK",
+  "Language": "el",
+  "Appearance": "light",
+  "Rates": {
+    "CZK": 1,
+    "EUR": 25
+  },
+  "Accounts": [
+    {
+      "Id": "B",
+      "Name": "Bank",
+      "Icon": "Bank",
+      "Currency": "CZK",
+      "OpeningBalance": 10000,
+      "OpeningDate": "2025-01-01",
+      "ColorIndex": 2
+    },
+    {
+      "Id": "C",
+      "Name": "Cash",
+      "Icon": "Bank",
+      "Currency": "CZK",
+      "OpeningBalance": 1000,
+      "OpeningDate": "2025-01-01",
+      "ColorIndex": 7
+    }
+  ],
+  "TermDeposits": [
+    {
+      "Id": "T",
+      "Name": "Term",
+      "Icon": "Bank",
+      "Currency": "CZK",
+      "OpeningBalance": 0,
+      "OpeningDate": "2025-01-01",
+      "ColorIndex": 7,
+      "MaturityDate": "2030-01-01"
+    }
+  ],
+  "Categories": [
+    {
+      "Id": "c0",
+      "Name": "Groceries",
+      "DefaultNameKey": "Groceries",
+      "Icon": "Basket",
+      "MonthlyBudgetCzk": 1000
+    },
+    {
+      "Id": "c1",
+      "Name": "Eating out",
+      "DefaultNameKey": "Eating out",
+      "Icon": "Coffee",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c2",
+      "Name": "Transport",
+      "DefaultNameKey": "Transport",
+      "Icon": "Car",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c3",
+      "Name": "Home",
+      "DefaultNameKey": "Home",
+      "Icon": "Home",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c4",
+      "Name": "Health",
+      "DefaultNameKey": "Health",
+      "Icon": "Health",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c5",
+      "Name": "Shopping",
+      "DefaultNameKey": "Shopping",
+      "Icon": "Bag",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c6",
+      "Name": "Bills",
+      "DefaultNameKey": "Bills",
+      "Icon": "Bolt",
+      "MonthlyBudgetCzk": 0
+    },
+    {
+      "Id": "c7",
+      "Name": "Entertainment",
+      "DefaultNameKey": "Entertainment",
+      "Icon": "Music",
+      "MonthlyBudgetCzk": 0
+    }
+  ],
+  "Entries": [
+    {
+      "Id": "tx1",
+      "Kind": "Income",
+      "Date": "2026-11-03",
+      "Time": "12:30:00",
+      "AccountId": "B",
+      "Description": "Bonus",
+      "Amount": 2000,
+      "RateToCzk": 1,
+      "ColorIndex": 12
+    },
+    {
+      "Id": "tx2",
+      "Kind": "Expense",
+      "Date": "2026-11-03",
+      "Time": "12:30:00",
+      "AccountId": "B",
+      "Description": "Split",
+      "Amount": 1000,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "Splits": [
+        {
+          "CategoryId": "c0",
+          "Amount": 600
+        },
+        {
+          "CategoryId": "c2",
+          "Amount": 400
+        }
+      ],
+      "Payee": "Test Market"
+    },
+    {
+      "Id": "tx3",
+      "Kind": "Expense",
+      "Date": "2026-11-03",
+      "Time": "10:00:00",
+      "AccountId": "B",
+      "Description": "Coffee",
+      "Amount": 100,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "CategoryId": "c0"
+    },
+    {
+      "Id": "tx4",
+      "Kind": "Expense",
+      "Date": "2026-11-03",
+      "Time": "10:00:01",
+      "AccountId": "B",
+      "Description": "Coffee",
+      "Amount": 100,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "CategoryId": "c0"
+    },
+    {
+      "Id": "tx5",
+      "Kind": "Transfer",
+      "Date": "2026-11-03",
+      "Time": "12:30:00",
+      "AccountId": "B",
+      "Description": "To Cash",
+      "Amount": 500,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "ToAccountId": "C",
+      "ReceivedAmount": 500
+    },
+    {
+      "Id": "tx6",
+      "Kind": "Transfer",
+      "Date": "2026-11-03",
+      "Time": "12:30:00",
+      "AccountId": "C",
+      "Description": "To Bank",
+      "Amount": 200,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "ToAccountId": "B",
+      "ReceivedAmount": 200
+    },
+    {
+      "Id": "tx7",
+      "Kind": "Transfer",
+      "Date": "2026-11-05",
+      "Time": "12:30:00",
+      "AccountId": "B",
+      "Description": "Term funding",
+      "Amount": 4000,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "ToAccountId": "T",
+      "ReceivedAmount": 4000
+    },
+    {
+      "Id": "tx8",
+      "Kind": "Expense",
+      "Date": "2026-11-06",
+      "Time": "12:30:00",
+      "AccountId": "C",
+      "Description": "Keep",
+      "Amount": 30,
+      "RateToCzk": 1,
+      "ColorIndex": 0,
+      "CategoryId": "c0"
+    }
+  ],
+  "Bills": [
+    {
+      "Id": "b1",
+      "Name": "EUR rent",
+      "Icon": "Bolt",
+      "AccountId": "B",
+      "CategoryId": "c6",
+      "Amount": 10,
+      "AnchorDate": "2027-01-20",
+      "DueTime": "15:30:00",
+      "Interval": 1,
+      "Unit": "Months",
+      "Enabled": false,
+      "AutoRecord": false,
+      "ColorIndex": 6,
+      "PurchaseCurrency": "EUR",
+      "ExchangeRate": 25
+    }
+  ],
+  "PlannedExpenses": [
+    {
+      "Id": "p1",
+      "Description": "Manual plan",
+      "AccountId": "B",
+      "CategoryId": "c6",
+      "Amount": 2,
+      "DueDate": "2027-01-22",
+      "DueTime": "14:20:00",
+      "AutoRecord": false,
+      "ColorIndex": 9,
+      "PurchaseCurrency": "EUR",
+      "ExchangeRate": 25
+    }
+  ],
+  "Goals": [
+    {
+      "Id": "g1",
+      "Name": "Trip",
+      "TargetAmount": 10000,
+      "SavedAmount": 1000,
+      "Currency": "CZK",
+      "Icon": "Shield"
+    }
+  ],
+  "Payees": [
+    {
+      "Id": "pay1",
+      "Name": "Test Market",
+      "DefaultAccountId": "B",
+      "DefaultCategoryId": "c0"
+    }
+  ],
+  "Templates": [
+    {
+      "Id": "t1",
+      "Name": "Variable",
+      "Kind": "Expense",
+      "AccountId": "B",
+      "CategoryId": "c0",
+      "Description": "Market"
+    }
+  ],
+  "ProcessedOccurrences": []
+}

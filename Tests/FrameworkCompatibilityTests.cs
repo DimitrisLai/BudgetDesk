@@ -55,7 +55,21 @@ internal static class FrameworkCompatibilityTests
     {
         try
         {
-            Assembly app = Assembly.LoadFrom(Path.GetFullPath(args.Length == 0 ? "BudgetDesk.exe" : args[0]));
+            // Normal checks pin the distributed image. Rebuilds are identified separately.
+            byte[] image = File.ReadAllBytes(Path.GetFullPath(args.Length == 0 ? "BudgetDesk.exe" : args[0]));
+            string expected = args.Length == 3 && args[1] == "--ci" ? args[2] :
+                File.ReadAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args.Length == 0 ? "BudgetDesk.exe" : args[0])),
+                    args.Length == 3 && args[1] == "--rebuilt" ? "" : "Support", "EXE-SHA256.txt")).Trim();
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                string actual = BitConverter.ToString(sha.ComputeHash(image)).Replace("-", "");
+                bool rebuilt = args.Length == 3 && args[1] == "--rebuilt" &&
+                    Path.GetFileName(args[0]) == "BudgetDesk.rebuilt.exe";
+                if (!String.Equals(actual, rebuilt ? args[2] : expected, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Unexpected executable SHA-256.");
+            }
+            Console.WriteLine(args.Length == 3 && args[1] == "--rebuilt" ? "Checked separate rebuilt image SHA-256." : "Verified Final executable SHA-256.");
+            Assembly app = Assembly.Load(image);
             MethodInfo run = app.GetType("BudgetDesk.Program", true).GetMethod("Run", BindingFlags.Static | BindingFlags.NonPublic);
             Dictionary<short, OpCode> codes = new Dictionary<short, OpCode>();
             foreach (FieldInfo field in typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static))

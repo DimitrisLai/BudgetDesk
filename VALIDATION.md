@@ -1,4 +1,12 @@
-# Validation — Budget Desk 1.0.1
+# BudgetDesk 2.026.2 Final verification
+
+The release job compiles the EXE on Windows with the Microsoft C# compiler, checks its version and records its SHA-256. It runs the 21 test programs in Tests, including the seven groups of fixes described in [the release notes](RELEASE-NOTES.md). The release ZIP includes a native summary and per-suite results under Support/Tests. The release page supplies the outer ZIP digest. Support/SHA256SUMS.txt lists the internal files.
+
+The tests use temporary folders and synthetic examples. The compatibility suite examines the built EXE. The startup suite drives four launches. All other suites exercise compiled source. A CI pass cannot establish rendering on every desktop, behavior across every Windows session, Excel import behavior or an antivirus verdict. For local verification, run Support/Check-Windows.cmd from the extracted release and check the fresh report, date and executable hash.
+
+## Historical records
+
+### Validation — Budget Desk 1.0.1
 
 Release preparation: 11 November 2026.
 

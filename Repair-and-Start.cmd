@@ -2,7 +2,7 @@
 setlocal DisableDelayedExpansion
 cd /d "%~dp0"
 set "BUDGET_REPAIR_LOG=%~dp0repair-log.txt"
->"%BUDGET_REPAIR_LOG%" echo Budget Desk 2.026 Final Windows repair
+>"%BUDGET_REPAIR_LOG%" echo Budget Desk 2.026.2 Final Windows repair
 if errorlevel 1 goto read_only
 echo Rebuilding Budget Desk for this Windows PC...
 echo Your saved budget is stored separately.
@@ -10,7 +10,7 @@ call "%~dp0Rebuild-Windows.cmd" /quiet >>"%BUDGET_REPAIR_LOG%" 2>&1
 if errorlevel 1 goto build_failed
 type "%BUDGET_REPAIR_LOG%"
 echo.
-call "%~dp0Start-BudgetDesk.cmd" %*
+start "" /wait "%~dp0BudgetDesk.rebuilt.exe" %*
 exit /b %ERRORLEVEL%
 
 :read_only

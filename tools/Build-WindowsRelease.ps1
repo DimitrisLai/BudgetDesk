@@ -45,7 +45,22 @@ $package = Join-Path $staging 'BudgetDesk'
 New-Item -ItemType Directory -Path $package | Out-Null
 $tracked = @(& git ls-files)
 if ($LASTEXITCODE -ne 0 -or $tracked.Count -eq 0) { throw 'Cannot enumerate tracked source files.' }
+# Only the ten reviewed synthetic fixtures are permitted in TestData.
+$fixtures = @{}
+foreach ($line in Get-Content -LiteralPath 'tools/Synthetic-Inputs.sha256') {
+    $digest, $sample = $line -split '  ', 2
+    if ($sample -cnotmatch '^TestData/0[0-9]-[A-Za-z0-9-]+\.fixture$' -or
+        $sample -cnotin $tracked -or $fixtures.ContainsKey($sample) -or
+        (Get-FileHash -LiteralPath $sample -Algorithm SHA256).Hash.ToLowerInvariant() -cne $digest) {
+        throw "Unexpected or altered fixture: $sample"
+    }
+    $fixtures[$sample] = $digest
+}
+if ($fixtures.Count -ne 10) { throw 'Expected ten isolated test fixtures.' }
 foreach ($relative in $tracked) {
+    if (($relative -like 'TestData/*' -or $relative -like '*.fixture') -and !$fixtures.ContainsKey($relative)) {
+        throw "Unreviewed sample: $relative"
+    }
     if ($relative -match '(?i)(\.exe|\.dll|\.zip|\.json)$') { throw "Unexpected generated or data file tracked in source: $relative" }
     $destination = Join-Path $package $relative
     New-Item -ItemType Directory -Path (Split-Path $destination -Parent) -Force | Out-Null
@@ -126,26 +141,38 @@ function Build-Test {
     return $output
 }
 
-$ledger = Build-Test -Name 'LedgerTests' -TestSources @($sources + 'Tests/LedgerTests.cs')
-Run-CheckedProcess -Executable $ledger -Arguments @() -Name 'accounting'
-$compatibility = Build-Test -Name 'FrameworkCompatibilityTests' -TestSources @('Tests/FrameworkCompatibilityTests.cs')
-Run-CheckedProcess -Executable $compatibility -Arguments @('"' + $executable + '"') -Name 'compatibility'
-foreach ($name in @('UiSmokeTests', 'QuickEntryTests', 'AccountLayoutTests', 'AccountRefreshTests', 'ScrollFreeTests', 'OrderCategoryTests', 'YearPlanTests', 'GoalSplitTests', 'Release110Tests', 'Release120Tests', 'Release130Tests', 'TermDepositTests', 'AccountDeletionTests')) {
-    $test = Build-Test -Name $name -TestSources @($sources + "Tests/$name.cs")
-    $images = Join-Path $checks "$name-images"
-    Run-CheckedProcess -Executable $test -Arguments @('"' + $images + '"') -Name $name
+$exeHash = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText((Join-Path $package 'EXE-SHA256.txt'), "$exeHash`n", [Text.UTF8Encoding]::new($false))
+$suites = @(Get-ChildItem -LiteralPath Tests -Filter '*Tests.cs' -File | Sort-Object Name | ForEach-Object BaseName)
+if ($suites.Count -ne 21) { throw 'Expected 21 suites.' }
+$runner = [IO.File]::ReadAllText((Join-Path $root 'WindowsRunner.cs'))
+foreach ($name in $suites) {
+    if (!$runner.Contains('"' + $name + '"')) { throw "Local runner missing $name." }
 }
-$startup = Build-Test -Name 'StartupSmokeTests' -TestSources @('Tests/StartupSmokeTests.cs')
-Run-CheckedProcess -Executable $startup -Arguments @('"' + $executable + '"') -Name 'startup' -TimeoutSeconds 120
+$null = Build-Test -Name 'WindowsRunner' -TestSources @('WindowsRunner.cs')
+foreach ($name in $suites) {
+    $test = Build-Test -Name $name -TestSources @($sources + "Tests/$name.cs")
+    $inputs = @()
+    if ($name -eq 'FrameworkCompatibilityTests') { $inputs = @("`"$executable`"", '--ci', $exeHash) }
+    elseif ($name -eq 'StartupSmokeTests') { $inputs = @("`"$executable`"") }
+    elseif ($name -in @('SampleTests','FinalTests','FinalUiTests','PatchTests')) {
+        $inputs = @('"' + (Join-Path $root 'TestData') + '"')
+    }
+    Run-CheckedProcess -Executable $test -Arguments $inputs -Name $name -TimeoutSeconds 300
+}
+if ((Get-FileHash -LiteralPath $executable).Hash.ToLowerInvariant() -ne $exeHash) { throw 'EXE changed while testing.' }
 $evidence = @(
     "Budget Desk $version — native Windows release checks",
     "Commit: $env:GITHUB_SHA",
     "Run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
     'Application and test sources use the Microsoft Windows C# compiler and checksum-verified .NET Framework 4.5 references.',
     $(if ($ReviewedPackage) { 'Promoted the unchanged reviewed 1.0.1 executable after checking archive, source, configuration and executable hashes.' } else { 'Compiled a new application executable for this release.' }),
-    'Accounting, executable compatibility/capability boundary, general UI, quick-entry/search and actual empty/demo/fallback startup checks passed.',
+    '21 suites completed. Source, UI, accounting, EXE compatibility and four packaged EXE startup checks passed.',
+    ('Suite inventory: ' + ($suites -join ', ')),
+    ('UTC: ' + [DateTime]::UtcNow.ToString('o')),
+    ('OS: ' + [Environment]::OSVersion + ' / locale: ' + [CultureInfo]::CurrentCulture.Name),
     'Screenshot helpers run only in separate test executables; the public executable contains no screen-capture API calls.',
-    'All checks used isolated temporary sample budgets. No budget data or test executables are packaged.',
+    'Checks use synthetic data only. The ZIP includes the ten reviewed fixtures. No live budgets or test executables are included.',
     ('Executable SHA-256: ' + (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash.ToLowerInvariant())
 )
 $evidence | Set-Content -LiteralPath (Join-Path $package 'Tests/Windows-CI-summary.txt') -Encoding utf8

@@ -433,7 +433,7 @@ namespace BudgetDesk
         public static decimal ToBase(BudgetData d, decimal amount, string currency)
         { return amount * Rate(d, currency) / Rate(d, d.BaseCurrency); }
         public static decimal EntryInBase(BudgetData d, Entry e)
-        { return AccountAmount(e.Amount, e.ExchangeRate) * e.RateToCzk / Rate(d, d.BaseCurrency); }
+        { return new ReportingRows(d, d.Entries).Amount(e); }
         public static bool HasSplits(Entry e) { return e.Splits != null && e.Splits.Count > 0; }
         public static void ValidateExpenseParts(BudgetData d, List<ExpenseSplit> parts, decimal total)
         {
@@ -448,19 +448,8 @@ namespace BudgetDesk
         public static decimal CategoryExpenseAmount(Entry e, string categoryId)
         { return e.Kind != "Expense" ? 0 : HasSplits(e) ? e.Splits.Where(p => p.CategoryId == categoryId).Sum(p => p.Amount) : e.CategoryId == categoryId ? e.Amount : 0; }
         public static decimal CategoryExpenseInBase(BudgetData d, Entry e, string categoryId)
-        { decimal share = CategoryExpenseAmount(e, categoryId);
-            if (share == 0) return 0;
-            if (e.ExchangeRate == 0) return share * e.RateToCzk / Rate(d, d.BaseCurrency);
-            if (!HasSplits(e)) return EntryInBase(d, e);
-            // Allocate rounded account cents by cumulative share so all categories reconcile to the bank charge.
-            decimal before = 0;
-            foreach (ExpenseSplit part in e.Splits)
-            {
-                if (part.CategoryId == categoryId)
-                    return (AccountAmount(before + part.Amount, e.ExchangeRate) - AccountAmount(before, e.ExchangeRate)) * e.RateToCzk / Rate(d, d.BaseCurrency);
-                before += part.Amount;
-            }
-            return 0; }
+        { return new ReportingRows(d, d.Entries).Category(e, categoryId); }
+
         public static decimal GoalRemaining(SavingsGoal goal) { return Math.Max(0, goal.TargetAmount - goal.SavedAmount); }
         public static int GoalPercent(SavingsGoal goal) { return (int)Math.Min(100, Decimal.Floor(goal.SavedAmount / goal.TargetAmount * 100)); }
         public static decimal GoalMonthlyAmount(SavingsGoal goal, DateTime today)
@@ -612,15 +601,30 @@ namespace BudgetDesk
         public static IEnumerable<Entry> MonthEntries(BudgetData d, DateTime month)
         { return d.Entries.Where(e => Day(e.Date).Year == month.Year && Day(e.Date).Month == month.Month); }
         public static decimal MonthTotal(BudgetData d, DateTime month, string kind)
-        { return MonthEntries(d, month).Where(e => e.Kind == kind).Sum(e => EntryInBase(d, e)); }
+        {
+            var rows = MonthEntries(d, month).Where(e => e.Kind == kind).ToList();
+            var reporting = new ReportingRows(d, rows);
+            return rows.Sum(e => reporting.Amount(e));
+        }
         public static IEnumerable<Entry> YearEntries(BudgetData d, int year)
         { return d.Entries.Where(e => Day(e.Date).Year == year); }
         public static decimal YearTotal(BudgetData d, int year, string kind)
-        { return YearEntries(d, year).Where(e => e.Kind == kind).Sum(e => EntryInBase(d, e)); }
+        {
+            var rows = YearEntries(d, year).Where(e => e.Kind == kind).ToList();
+            var reporting = new ReportingRows(d, rows);
+            return rows.Sum(e => reporting.Amount(e));
+        }
         public static decimal PlanInBase(BudgetData d, PlannedExpense p)
         { return ToBase(d, AccountAmount(p.Amount, p.ExchangeRate), d.Accounts.First(a => a.Id == p.AccountId).Currency); }
         public static decimal OneOffTotal(BudgetData d, DateTime from, DateTime through)
         { return d.PlannedExpenses.Where(p => Day(p.DueDate) >= from.Date && Day(p.DueDate) <= through.Date).Sum(p => PlanInBase(d, p)); }
+        public static void DeletePlan(BudgetData d, string id)
+        {
+            var pending = d.PlannedExpenses.FirstOrDefault(p => p.Id == id);
+            if (pending == null || d.Entries.Any(e => e.PlanId == id))
+                throw new BudgetException(UiText.Get("This plan has already been recorded or removed. Nothing was deleted. Check Recorded entries."));
+            d.PlannedExpenses.Remove(pending);
+        }
         public static void RecordPlanned(BudgetData d, string id, DateTime paidOn, DateTime today)
         {
             PlannedExpense p = d.PlannedExpenses.FirstOrDefault(x => x.Id == id);

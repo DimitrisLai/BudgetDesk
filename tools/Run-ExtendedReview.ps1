@@ -36,16 +36,17 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $common = @('/nologo', '/noconfig', '/nostdlib+', '/warn:4', '/warnaserror+', '/langversion:5', '/codepage:65001', '/platform:anycpu', '/optimize+')
 foreach ($name in @('mscorlib','System','System.Core','System.Drawing','System.Windows.Forms','System.Web.Extensions','System.Xml')) { $common += '/reference:' + (Join-Path $references ($name + '.dll')) }
 $sources = @(Get-ChildItem Source -Filter '*.cs' | Sort-Object Name | ForEach-Object FullName)
-$suites = @('LedgerTests','FrameworkCompatibilityTests','UiSmokeTests','QuickEntryTests','StartupSmokeTests','AccountLayoutTests','AccountRefreshTests','ScrollFreeTests','OrderCategoryTests','YearPlanTests','GoalSplitTests','Release110Tests', 'Release120Tests', 'Release130Tests', 'TermDepositTests', 'AccountDeletionTests')
+$suites = @('LedgerTests','FrameworkCompatibilityTests','UiSmokeTests','QuickEntryTests','StartupSmokeTests','AccountLayoutTests','AccountRefreshTests','ScrollFreeTests','OrderCategoryTests','YearPlanTests','GoalSplitTests','Release110Tests', 'Release120Tests', 'Release130Tests', 'TermDepositTests', 'AccountDeletionTests','ReviewTests','FinalTests','FinalUiTests','PatchTests','SampleTests')
 foreach ($suite in $suites) {
     $test = Join-Path $work ($suite + '.exe')
     $testSources = @((Get-Item -LiteralPath ("Tests/$suite.cs")).FullName)
-    if ($suite -notin @('FrameworkCompatibilityTests','StartupSmokeTests')) { $testSources = @($sources + $testSources) }
+    if ($suite -ne 'FrameworkCompatibilityTests') { $testSources = @($sources + $testSources) }
     & $csc @common '/target:exe' "/main:$suite" "/out:$test" @testSources
     if ($LASTEXITCODE -ne 0) { throw "$suite compilation failed." }
     $arguments = @()
     if ($suite -in @('FrameworkCompatibilityTests','StartupSmokeTests')) { $arguments = @('"' + $app + '"') }
-    elseif ($suite -ne 'LedgerTests') { $arguments = @('"' + (Join-Path $results ($suite + '-images')) + '"') }
+    elseif ($suite -in @('FinalTests','FinalUiTests','SampleTests','PatchTests')) { $arguments = @('"' + (Join-Path $sourceRoot 'TestData') + '"') }
+    elseif ($suite -notin @('LedgerTests','ReviewTests')) { $arguments = @('"' + (Join-Path $results ($suite + '-images')) + '"') }
     $stdout = Join-Path $results ($suite + '.stdout.txt')
     $stderr = Join-Path $results ($suite + '.stderr.txt')
     $start = @{ FilePath=$test; PassThru=$true; NoNewWindow=$true; RedirectStandardOutput=$stdout; RedirectStandardError=$stderr }

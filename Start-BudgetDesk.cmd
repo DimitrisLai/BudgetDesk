@@ -4,11 +4,12 @@ cd /d "%~dp0"
 set "BUDGET_APP_DIR=%~dp0"
 if exist "%~dp0..\BudgetDesk.exe.config" set "BUDGET_APP_DIR=%~dp0..\"
 set "BUDGET_REPORT_DIR=%~dp0"
->"%BUDGET_REPORT_DIR%startup-log.txt" echo Budget Desk 2.026 Final Windows launcher
+>"%BUDGET_REPORT_DIR%startup-log.txt" echo BudgetDesk 2.026.2 Final Windows launcher
 if errorlevel 1 set "BUDGET_REPORT_DIR=%TEMP%\BudgetDesk-"
 set "BUDGET_START_LOG=%BUDGET_REPORT_DIR%startup-log.txt"
+set "BUDGET_APP_LOG=%BUDGET_REPORT_DIR%run-%RANDOM%-%RANDOM%.txt"
 set "BUDGET_CONSOLE_LOG=%BUDGET_REPORT_DIR%startup-console.txt"
->"%BUDGET_START_LOG%" echo Budget Desk 2.026 Final Windows launcher
+>"%BUDGET_START_LOG%" echo BudgetDesk 2.026.2 Final Windows launcher
 >>"%BUDGET_START_LOG%" echo Windows: %OS%   Architecture: %PROCESSOR_ARCHITECTURE%
 reg query "HKLM\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" /v Release >>"%BUDGET_START_LOG%" 2>&1
 if not exist "%BUDGET_APP_DIR%BudgetDesk.exe" goto missing
@@ -18,8 +19,9 @@ echo Opening Budget Desk...
 echo This window stays open while the app runs.
 echo If startup fails, the error will remain here.
 echo.
-start "" /wait "%BUDGET_APP_DIR%BudgetDesk.exe" "--startup-log=%BUDGET_START_LOG%" %* >"%BUDGET_CONSOLE_LOG%" 2>&1
+start "" /wait "%BUDGET_APP_DIR%BudgetDesk.exe" "--startup-log=%BUDGET_APP_LOG%" %* >"%BUDGET_CONSOLE_LOG%" 2>&1
 set "BUDGET_EXIT=%ERRORLEVEL%"
+if exist "%BUDGET_APP_LOG%" type "%BUDGET_APP_LOG%" >>"%BUDGET_START_LOG%"
 >>"%BUDGET_START_LOG%" echo.
 >>"%BUDGET_START_LOG%" echo Windows launcher exit code: %BUDGET_EXIT%
 if exist "%BUDGET_CONSOLE_LOG%" type "%BUDGET_CONSOLE_LOG%" >>"%BUDGET_START_LOG%"
@@ -50,6 +52,6 @@ echo.
 echo Please send this file:
 echo "%BUDGET_START_LOG%"
 echo.
-echo You can also try Repair-and-Start.cmd in this folder.
+
 pause
 exit /b 1

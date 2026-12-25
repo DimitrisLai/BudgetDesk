@@ -8,13 +8,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Runtime.CompilerServices;
 
-[assembly: AssemblyTitle("Budget Desk")]
+[assembly: AssemblyTitle("BudgetDesk")]
 [assembly: AssemblyDescription("Offline personal accounts, recurring payments and daily expenses")]
 [assembly: AssemblyCompany("Dimitris L.")]
-[assembly: AssemblyProduct("Budget Desk")]
-[assembly: AssemblyInformationalVersion("2.026 Final")]
-[assembly: AssemblyVersion("2.26.0.0")]
-[assembly: AssemblyFileVersion("2.26.0.0")]
+[assembly: AssemblyProduct("BudgetDesk")]
+[assembly: AssemblyInformationalVersion("2.026.2 Final")]
+[assembly: AssemblyVersion("2.26.2.0")]
+[assembly: AssemblyFileVersion("2.26.2.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.5", FrameworkDisplayName = ".NET Framework 4.5")]
 
 namespace BudgetDesk
@@ -23,6 +23,13 @@ namespace BudgetDesk
     {
         private static bool uiFailed;
 
+        // Stable versions share Data. Keep demo and release-candidate budgets separate.
+        internal static string DefaultFolder(bool demo)
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BudgetDesk", demo ? "Demo" : "Data");
+        }
+
         [STAThread]
         private static int Main(string[] args)
         {
@@ -30,6 +37,8 @@ namespace BudgetDesk
             // inside this try, so a missing UI assembly also produces a report.
             try
             {
+                string systemLanguage = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+                UiText.Language = systemLanguage == "el" || systemLanguage == "cs" ? systemLanguage : "en";
                 StartupDiagnostics.Initialize(args);
                 AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e) {
                     StartupDiagnostics.Fail(e.ExceptionObject as Exception ?? new Exception("Unhandled runtime failure."), false);
@@ -53,13 +62,11 @@ namespace BudgetDesk
                 StartupDiagnostics.Fail(e.Exception, true);
                 Application.Exit();
             };
-            string systemLanguage = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-            UiText.Language = systemLanguage == "el" || systemLanguage == "cs" ? systemLanguage : "en";
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             bool demo = args.Contains("--demo");
             string customData = args.FirstOrDefault(a => a.StartsWith("--data-dir="));
-            string folder = customData != null ? customData.Substring(11) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BudgetDesk", demo ? "Demo" : "Data");
+            string folder = customData != null ? customData.Substring(11) : DefaultFolder(demo);
             StartupDiagnostics.Stage("Acquire budget lock");
             bool acquired;
             string lockName;
@@ -76,34 +83,44 @@ namespace BudgetDesk
                 }
                 try
                 {
-                    StartupDiagnostics.Stage("Load saved budget");
-                    BudgetStore store = new BudgetStore(folder); BudgetData data;
-                    if (demo && !File.Exists(store.FilePath)) { data = Ledger.Demo(DateTime.Today); store.Save(data); }
-                    else
+                    FileStream writer;
+                    try { writer = BudgetStore.AcquireWriter(folder); }
+                    catch (IOException) {
+                        MessageBox.Show(UiText.Get("Cannot lock the budget folder. Close other copies of BudgetDesk and check folder access."), "BudgetDesk");
+                        return 1;
+                    }
+                    using (writer)
                     {
-                        try { data = store.Load(); }
-                        catch (Exception ex)
+                        StartupDiagnostics.Stage("Load saved budget");
+                        BudgetStore store = new BudgetStore(folder); BudgetData data;
+                        if (demo && !File.Exists(store.FilePath)) { data = Ledger.Demo(DateTime.Today); store.Save(data); }
+                        else
                         {
-                            MessageBox.Show("Your data file could not be opened. It has been left untouched.\n\n" + ex.Message + "\n\nSelect a JSON backup in the next window, or Cancel to exit.\nAutomatic backups are in:\n" + Path.Combine(folder, "Backups"), UiText.Get("Budget Desk recovery"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            using (OpenFileDialog dialog = new OpenFileDialog { Title = UiText.Get("Choose a Budget Desk backup"), Filter = UiText.Get("Budget Desk backup (*.json)|*.json"), InitialDirectory = Path.Combine(folder, "Backups") })
+                            try { data = store.Load(); }
+                            catch (Exception ex)
                             {
-                                if (dialog.ShowDialog() != DialogResult.OK) return 1;
-                                data = BudgetStore.ReadBackup(dialog.FileName);
-                                Directory.CreateDirectory(folder);
-                                if (File.Exists(store.FilePath)) File.Copy(store.FilePath, Path.Combine(folder, "unreadable-" + DateTime.UtcNow.Ticks + ".json"));
-                                store.Save(data);
+                                MessageBox.Show(UiText.Get("The budget could not be opened. The original file is unchanged.") + "\n\n" + ex.Message + "\n\n" + UiText.Get("Choose a JSON backup in the next window or cancel to exit. Automatic backups are in the following folder.") + "\n" + Path.Combine(folder, "Backups"), UiText.Get("Budget Desk recovery"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                using (OpenFileDialog dialog = new OpenFileDialog { Title = UiText.Get("Choose a Budget Desk backup"), Filter = UiText.Get("Budget Desk backup (*.json)|*.json"), InitialDirectory = Path.Combine(folder, "Backups") })
+                                {
+                                    if (dialog.ShowDialog() != DialogResult.OK) return 1;
+                                    data = BudgetStore.ReadBackup(dialog.FileName);
+                                    Directory.CreateDirectory(folder);
+                                    if (File.Exists(store.FilePath)) File.Copy(store.FilePath, Path.Combine(folder, "unreadable-" + DateTime.UtcNow.Ticks + ".json"));
+                                    store.Save(data);
+                                }
                             }
                         }
+                        StartupDiagnostics.Stage("Build main window");
+                        using (MainForm form = new MainForm(store, data, demo))
+                        {
+                            if (!demo && customData != null) form.Text += "  |  CUSTOM DATA";
+                            form.Shown += delegate { StartupDiagnostics.Stage("Window shown"); };
+                            StartupDiagnostics.Stage("Open main window");
+                            Application.Run(form);
+                        }
+                        StartupDiagnostics.Stage(uiFailed ? "Exit after UI failure" : "Window closed normally");
+                        return uiFailed ? 1 : 0;
                     }
-                    StartupDiagnostics.Stage("Build main window");
-                    using (MainForm form = new MainForm(store, data, demo))
-                    {
-                        form.Shown += delegate { StartupDiagnostics.Stage("Window shown"); };
-                        StartupDiagnostics.Stage("Open main window");
-                        Application.Run(form);
-                    }
-                    StartupDiagnostics.Stage(uiFailed ? "Exit after UI failure" : "Window closed normally");
-                    return uiFailed ? 1 : 0;
                 }
                 finally { mutex.ReleaseMutex(); }
             }
