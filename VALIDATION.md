@@ -4,6 +4,25 @@ The release job compiles the EXE on Windows with the Microsoft C# compiler, chec
 
 The tests use temporary folders and synthetic examples. The compatibility suite examines the built EXE. The startup suite drives four launches. All other suites exercise compiled source. A CI pass cannot establish rendering on every desktop, behavior across every Windows session, Excel import behavior or an antivirus verdict. For local verification, run Support/Check-Windows.cmd from the extracted release and check the fresh report, date and executable hash.
 
+## Published Windows build on 25 December 2026
+
+[Release v2.26.2](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.2) was built from [commit c582fdc9](https://github.com/DimitrisLai/BudgetDesk/commit/c582fdc926a0d2e48670c4be8aaf83b1e269ec23). [GitHub Actions run 51789701257](https://github.com/DimitrisLai/BudgetDesk/actions/runs/51789701257) completed all 21 suites with 595 PASS lines. All 21 test programs exited successfully.
+
+- The executable passed compatibility checks and four launch/close scenarios covering a new budget, demo mode, an unavailable log directory and a log path conflicting with the budget file.
+- The automatic backup tests covered 25 rapid saves, equal timestamps, a year boundary and a clock moving backwards. The retention limit is 20 automatic snapshots.
+- The cancellation test compared all budget fields and list positions in Greek, Czech and English. The balance remained 8,170 CZK. Each of four history checks found six distinct entries across two pages on the runner’s 1024 × 728 work area.
+- The publisher verified all internal files, the Windows ZIP and the downloaded release assets. The public download is 2,068,991 bytes.
+
+**BudgetDesk_v2.26.2_Windows.zip SHA-256**
+
+```text
+81838d036255018db79041e5a9fa84e8146c55afb862aeedc81aaef445ed18b2
+```
+
+[Published checksum file](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.2/SHA256SUMS.txt) · [Current Greek test checklist](WINDOWS-CHECKLIST-EL.md) · [Current English test checklist](WINDOWS-CHECKLIST.md)
+
+The online checklists correct the older test instructions included in the ZIP. The release executable and archive are unchanged.
+
 ## Historical records
 
 ### Validation — Budget Desk 1.0.1

@@ -1,6 +1,6 @@
-# Budget Desk — Windows smoke-test checklist
+# BudgetDesk 2.026.2 Final — Windows smoke-test checklist
 
-Open the new BudgetDesk.exe to check your existing budget. Support/Try-Demo.cmd provides separate sample data for testing new entries. The user confirmed 0.1.9 working before the version-only promotion to 1.0.0. This checklist remains useful for later releases.
+Export a JSON backup before updating. Open BudgetDesk.exe and compare your existing balances, allowing for automatic entries that fell due while the app was closed. For all edits, deletions and restore tests use **Support/Test-Sandbox.cmd**. Look for **CUSTOM DATA** in the window title. The sandbox stores its own budget in `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.2`. See the [release notes](RELEASE-NOTES.md) for examples and the upgrade steps.
 
 - [ ] Existing accounts, bank order, balances, entries, plans and savings goals load correctly.
 - [ ] Fund a term deposit with 4,000 CZK from a 10,000 CZK bank account. The account, deposit and combined balances should read 6,000, 4,000 and 10,000 CZK. Return part before maturity and the rest at maturity. Confirm the transfers appear once in history and leave income and expenses unchanged.

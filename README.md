@@ -6,6 +6,8 @@ Track the money in your wallet, bank accounts and term deposits in one offline W
 
 [Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.2) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
+[**21 suites passed on Windows**](https://github.com/DimitrisLai/BudgetDesk/actions/runs/51789701257) on 25 December 2026. The log records 595 passes including four launches of the packaged executable. [Verification details and ZIP checksum](VALIDATION.md)
+
 ## Why update?
 
 **2.026.2 Final** helps protect your budget when another window or program accesses the same data. The app locks its data folder and checks for external changes before saving. If a scheduled expense posts while a delete prompt is open, it warns you and keeps the recorded payment. Common Yes/No prompts now default to **No**.
@@ -47,7 +49,7 @@ The three illustrated user guides work offline. Each has a linked contents page,
 
 ## Try a separate budget
 
-In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. The numbered [Greek checklist](WINDOWS-CHECKLIST-EL.md) includes expected balances and acceptance checks through account deletion. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
+In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. Use the updated [Greek checklist](WINDOWS-CHECKLIST-EL.md) or [English checklist](WINDOWS-CHECKLIST.md) here. The older checklist in the ZIP gives an outdated test folder. The 2.026.2 sandbox uses `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.2` and shows **CUSTOM DATA** in the window title. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
 
 ## Build and verification
 
