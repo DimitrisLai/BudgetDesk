@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Web.Script.Serialization;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -17,6 +20,30 @@ internal static class FinalUiTests
     {
         typeof(NamePicker).GetMethod("OnKeyPress",BindingFlags.Instance|BindingFlags.NonPublic)
             .Invoke(picker,new object[]{new KeyPressEventArgs(letter)});
+    }
+    // JSON object member order has no meaning. Keep every key, value, type and array position.
+    static void SameSnapshot(object a,object b,string path)
+    {
+        var left=a as IDictionary<string,object>;var right=b as IDictionary<string,object>;
+        if(left!=null && right!=null)
+        {
+            if(left.Count!=right.Count)throw new Exception("Different member count at "+path);
+            foreach(var pair in left)
+            {
+                object value;
+                if(!right.TryGetValue(pair.Key,out value))throw new Exception("Missing member "+path+"."+pair.Key);
+                SameSnapshot(pair.Value,value,path+"."+pair.Key);
+            }
+            return;
+        }
+        var x=a as object[];var y=b as object[];
+        if(x!=null && y!=null)
+        {
+            if(x.Length!=y.Length)throw new Exception("Different item count at "+path);
+            for(int i=0;i<x.Length;i++)SameSnapshot(x[i],y[i],path+"["+i+"]");
+            return;
+        }
+        if(!Object.Equals(a,b))throw new Exception("Different value at "+path);
     }
     static void ListReview(BudgetData d)
     {
@@ -55,9 +82,35 @@ internal static class FinalUiTests
                 }
                 Check(links.Count==80 && marks.Count>0 && marks.SetEquals(tags),lang+" 139 checkbox state follows item IDs");
                 f.CancelButton.PerformClick();
-                Check(before==BudgetStore.Serialize(d) && Ledger.TotalBalance(d,new DateTime(2026,12,31))==8170,lang+" 139 cancel keeps 8170");
+                decimal balance=Ledger.TotalBalance(d,new DateTime(2026,12,31));
+                Check(balance==8170,lang+" 139 cancel keeps 8170, actual "+balance);
+                var after=BudgetStore.Serialize(d);
+                var json=new JavaScriptSerializer();
+                SameSnapshot(json.DeserializeObject(before),json.DeserializeObject(after),lang+" 139 budget");
+                Check(f.DialogResult==DialogResult.Cancel,lang+" 139 cancelled and all budget values unchanged");
+                if(before!=after)Console.WriteLine("INFO Equivalent JSON with different serialized representation in "+lang);
             }
         }
+    }
+    // Windows uses an owned, native MessageBox outside Application.OpenForms.
+    // Only inspect the active window on this test thread and verify its owner.
+    [DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window,uint command);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder text,int max);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr window,StringBuilder text,int max);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string kind,string text);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool PostMessage(IntPtr window,uint message,IntPtr wParam,IntPtr lParam);
+    static bool CloseOwnedWarning(Form editor)
+    {
+        var dialog=GetActiveWindow();
+        const uint GW_OWNER=4,WM_CLOSE=0x10;
+        if(dialog==IntPtr.Zero || GetWindow(dialog,GW_OWNER)!=editor.Handle)return false;
+        var kind=new StringBuilder(64);var title=new StringBuilder(256);
+        GetClassName(dialog,kind,kind.Capacity);GetWindowText(dialog,title,title.Capacity);
+        if(kind.ToString()!="#32770" || title.ToString()!=UiText.Get("Please check"))return false;
+        string expected=UiText.Get("This planned expense has already been recorded or removed.");
+        if(FindWindowEx(dialog,IntPtr.Zero,"Static",expected)==IntPtr.Zero)return false;
+        return PostMessage(dialog,WM_CLOSE,IntPtr.Zero,IntPtr.Zero);
     }
     static void StaleEditor(BudgetData d,string folder)
     {
@@ -97,7 +150,15 @@ internal static class FinalUiTests
                             var alert=Application.OpenForms.Cast<Form>().LastOrDefault(x=>x!=main && x!=editor);
                             if(alert==null)
                             {
-                                if(DateTime.Now>due.AddSeconds(12)) Environment.Exit(2);
+                                if(Environment.OSVersion.Platform==PlatformID.Win32NT && CloseOwnedWarning(editor))
+                                {
+                                    warning=true;alertTimer.Stop();return;
+                                }
+                                if(DateTime.Now>due.AddSeconds(12))
+                                {
+                                    Console.Error.WriteLine("FAIL No matching stale-plan warning owned by editor");
+                                    Environment.Exit(2);
+                                }
                                 return;
                             }
                             warning=alert.Text==UiText.Get("Please check");

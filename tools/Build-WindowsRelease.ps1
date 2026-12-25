@@ -112,6 +112,8 @@ function Run-CheckedProcess {
     $stderr = Join-Path $checks "$Name.stderr.txt"
     $start = @{ FilePath = $Executable; PassThru = $true; NoNewWindow = $true; RedirectStandardOutput = $stdout; RedirectStandardError = $stderr }
     if ($Arguments.Count -gt 0) { $start.ArgumentList = $Arguments }
+    $elapsed = [Diagnostics.Stopwatch]::StartNew()
+    Write-Host "Running $Name on Windows"
     $process = Start-Process @start
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
@@ -121,7 +123,9 @@ function Run-CheckedProcess {
         throw "$Name exceeded its timeout."
     }
     $process.WaitForExit()
+    $elapsed.Stop()
     $exitCode = $process.ExitCode
+    Write-Host "$Name exited with $exitCode after $($elapsed.ElapsedMilliseconds) ms"
     $lines = @()
     foreach ($log in @($stdout, $stderr)) {
         if (Test-Path -LiteralPath $log) { $lines += @(Get-Content -LiteralPath $log) }
