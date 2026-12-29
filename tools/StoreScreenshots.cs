@@ -13,6 +13,7 @@ internal static class StoreScreenshots
 {
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll", SetLastError=true)] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
     static void WaitForPaint(MainForm form)
     {
         for (int i=0; i<10; i++) { form.PerformLayout(); Application.DoEvents(); Thread.Sleep(45); }
@@ -83,24 +84,43 @@ internal static class StoreScreenshots
                     form.FormBorderStyle=FormBorderStyle.None;
                     form.StartPosition=FormStartPosition.Manual;
                     form.Location=Point.Empty;form.ClientSize=new Size(1600,900);
-                    form.Show();form.ClientSize=new Size(1600,900);WaitForPaint(form);
+                    form.Show();
+                    form.MaximumSize=new Size(1600,900);
+                    form.ClientSize=new Size(1600,900);
+                    Console.WriteLine("Before native resize: "+form.ClientSize+" screen "+Screen.PrimaryScreen.Bounds);
+                    bool resized=SetWindowPos(form.Handle,IntPtr.Zero,0,0,1600,900,0x14);
+                    WaitForPaint(form);
+                    Console.WriteLine("After native resize: "+form.ClientSize+" result "+resized);
+                    // A non-interactive CI desktop can limit the top-level window to 1024 pixels.
+                    // If that happens, render the original WinForms content at the requested viewport,
+                    // without changing any app code or replacing any native controls.
+                    Panel viewport=null;
+                    if(form.ClientSize.Width!=1600||form.ClientSize.Height!=900){
+                        var shell=form.Controls[0];form.Controls.Remove(shell);
+                        viewport=new Panel{Size=new Size(1600,900),BackColor=form.BackColor};
+                        viewport.Controls.Add(shell);shell.Dock=DockStyle.Fill;
+                        viewport.CreateControl();viewport.PerformLayout();
+                    }
                     for(int i=0;i<pages.Length;i++){
                         form.ShowPage(i);WaitForPaint(form);
-                        if(form.ClientSize.Width!=1600||form.ClientSize.Height!=900)throw new Exception("Unexpected viewport "+form.ClientSize);
+                        Control capture=viewport==null?(Control)form:viewport;
+                        capture.PerformLayout();capture.Refresh();Application.DoEvents();
+                        if(capture.ClientSize.Width!=1600||capture.ClientSize.Height!=900)throw new Exception("Unexpected viewport "+capture.ClientSize);
                         using(var bm=new Bitmap(1600,900,PixelFormat.Format32bppRgb)){
                             using(Graphics g=Graphics.FromImage(bm)){
                                 g.Clear(form.BackColor);IntPtr dc=g.GetHdc();bool ok;
-                                try{ok=PrintWindow(form.Handle,dc,3);} finally{g.ReleaseHdc(dc);}
+                                try{ok=PrintWindow(capture.Handle,dc,3);} finally{g.ReleaseHdc(dc);}
                                 Console.WriteLine(lang+" "+pages[i]+" PrintWindow "+ok);
                             }
                             bm.Save(Path.Combine(folder,pages[i]+"-print.png"),ImageFormat.Png);
                         }
                         using(var bm=new Bitmap(1600,900,PixelFormat.Format32bppRgb)){
-                            form.DrawToBitmap(bm,new Rectangle(0,0,1600,900));
+                            capture.DrawToBitmap(bm,new Rectangle(0,0,1600,900));
                             bm.Save(Path.Combine(folder,pages[i]+"-draw.png"),ImageFormat.Png);
                         }
                         Console.WriteLine("Captured "+lang+"/"+pages[i]);
                     }
+                    if(viewport!=null)viewport.Dispose();
                     form.Close();
                 }
             }
