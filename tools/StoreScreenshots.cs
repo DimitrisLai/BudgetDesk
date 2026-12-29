@@ -46,7 +46,7 @@ internal static class StoreScreenshots
             new[]{"Lunch","Γεύμα","Oběd"}};
         Func<string,string> translate = v => { if(String.IsNullOrEmpty(v)) return v; var n=names.FirstOrDefault(x=>x[0]==v);return n==null?v:T(lang,n[0],n[1],n[2]);};
         foreach(var a in d.Accounts) a.Name=translate(a.Name);
-        foreach(var e in d.Entries) { e.Description=translate(e.Description);e.Payee=translate(e.Payee);e.Time="12:30"; }
+        foreach(var e in d.Entries) { e.Description=translate(e.Description);e.Payee=translate(e.Payee);e.Time="12:30:00"; }
         foreach(var b in d.Bills) b.Name=translate(b.Name);
         foreach(var p in d.PlannedExpenses) p.Description=translate(p.Description);
         foreach(var g in d.Goals) g.Name=translate(g.Name);
@@ -61,10 +61,10 @@ internal static class StoreScreenshots
         var main=d.Accounts[0]; main.OpeningDate=Ledger.Iso(new DateTime(now.Year,1,1));
         for (int m=1;m<now.Month;m++){
             DateTime date=new DateTime(now.Year,m,1);
-            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Income",AccountId=main.Id,Date=Ledger.Iso(date),Time="09:00",Description=T(lang,"Monthly salary","Μηνιαίος μισθός","Měsíční výplata"),Amount=36000,RateToCzk=1});
-            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[6].Id,Date=Ledger.Iso(date.AddDays(4)),Time="10:00",Description=T(lang,"Housing and bills","Στέγαση και λογαριασμοί","Bydlení a účty"),Amount=16000+350*(m%4),RateToCzk=1});
-            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[0].Id,Date=Ledger.Iso(date.AddDays(10)),Time="12:00",Description=T(lang,"Groceries","Τρόφιμα","Potraviny"),Amount=5100+200*(m%5),RateToCzk=1});
-            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[2].Id,Date=Ledger.Iso(date.AddDays(14)),Time="13:00",Description=T(lang,"Transport","Μετακινήσεις","Doprava"),Amount=2900+120*(m%3),RateToCzk=1});
+            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Income",AccountId=main.Id,Date=Ledger.Iso(date),Time="09:00:00",Description=T(lang,"Monthly salary","Μηνιαίος μισθός","Měsíční výplata"),Amount=36000,RateToCzk=1});
+            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[6].Id,Date=Ledger.Iso(date.AddDays(4)),Time="10:00:00",Description=T(lang,"Housing and bills","Στέγαση και λογαριασμοί","Bydlení a účty"),Amount=16000+350*(m%4),RateToCzk=1});
+            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[0].Id,Date=Ledger.Iso(date.AddDays(10)),Time="12:00:00",Description=T(lang,"Groceries","Τρόφιμα","Potraviny"),Amount=5100+200*(m%5),RateToCzk=1});
+            d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[2].Id,Date=Ledger.Iso(date.AddDays(14)),Time="13:00:00",Description=T(lang,"Transport","Μετακινήσεις","Doprava"),Amount=2900+120*(m%3),RateToCzk=1});
         }
         Ledger.Validate(d); return d;
     }
