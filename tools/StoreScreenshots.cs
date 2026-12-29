@@ -67,6 +67,43 @@ internal static class StoreScreenshots
             d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[0].Id,Date=Ledger.Iso(date.AddDays(10)),Time="12:00:00",Description=T(lang,"Groceries","Τρόφιμα","Potraviny"),Amount=5100+200*(m%5),RateToCzk=1});
             d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[2].Id,Date=Ledger.Iso(date.AddDays(14)),Time="13:00:00",Description=T(lang,"Transport","Μετακινήσεις","Doprava"),Amount=2900+120*(m%3),RateToCzk=1});
         }
+        d.Rates["USD"]=23m;
+        if(lang!="cs")d.BaseCurrency="EUR";
+        string[][] otherAccounts={
+            new[]{"Cash wallet","Μετρητά","Hotovost","Cash","CZK","4200"},
+            new[]{"Travel savings","Ταξιδιωτικές οικονομίες","Úspory na cestování","Travel","EUR","650"},
+            new[]{"Home reserve","Αποθεματικό σπιτιού","Rezerva na domácnost","Home","CZK","24500"},
+            new[]{"Dollar account","Λογαριασμός δολαρίων","Dolarový účet","Bank","USD","375"},
+            new[]{"Car fund","Ταμείο αυτοκινήτου","Fond na auto","Car","CZK","18000"}};
+        for(int i=0;i<otherAccounts.Length;i++){var a=otherAccounts[i];d.Accounts.Add(new Account{Id=Ledger.NewId(),Name=T(lang,a[0],a[1],a[2]),Icon=a[3],Currency=a[4],OpeningBalance=Decimal.Parse(a[5],CultureInfo.InvariantCulture),OpeningDate=Ledger.Iso(start),ColorIndex=new[]{5,18,24,28,8}[i]});}
+        string[][] extraBills={
+            new[]{"Internet","Διαδίκτυο","Internet","Bolt","599"},
+            new[]{"Electricity","Ηλεκτρικό ρεύμα","Elektřina","Bolt","1650"},
+            new[]{"Water","Νερό","Voda","Home","350"},
+            new[]{"Gym membership","Συνδρομή γυμναστηρίου","Členství ve fitness","Health","690"},
+            new[]{"Home insurance","Ασφάλεια κατοικίας","Pojištění domácnosti","Shield","430"},
+            new[]{"Public transport","Δημόσιες συγκοινωνίες","MHD","Car","540"}};
+        for(int i=0;i<extraBills.Length;i++){var b=extraBills[i];d.Bills.Add(new RecurringBill{Id=Ledger.NewId(),Name=T(lang,b[0],b[1],b[2]),Icon=b[3],AccountId=main.Id,CategoryId=d.Categories[6].Id,Amount=Decimal.Parse(b[4],CultureInfo.InvariantCulture),AnchorDate=Ledger.Iso(start.AddDays(2+i*4)),Interval=1,Unit="Months",Enabled=i!=3,AutoRecord=false,ColorIndex=new[]{6,11,15,20,25,32}[i]});}
+        string[][] currentExpenses={
+            new[]{"Home supplies","Είδη σπιτιού","Potřeby pro domácnost","790","3"},
+            new[]{"Movie night","Βραδιά κινηματογράφου","Kino","350","7"},
+            new[]{"Fresh produce","Φρούτα και λαχανικά","Ovoce a zelenina","525","0"},
+            new[]{"Winter clothing","Χειμερινά ρούχα","Zimní oblečení","1550","5"},
+            new[]{"Grocery shop","Ψώνια τροφίμων","Nákup potravin","1150","0"},
+            new[]{"Bus pass","Κάρτα λεωφορείου","Jízdenka na autobus","540","2"},
+            new[]{"Dinner out","Δείπνο έξω","Večeře v restauraci","635","1"},
+            new[]{"Household utilities","Πάγια σπιτιού","Služby domácnosti","1840","6"}};
+        for(int i=0;i<currentExpenses.Length;i++){var e=currentExpenses[i];d.Entries.Add(new Entry{Id=Ledger.NewId(),Kind="Expense",AccountId=main.Id,CategoryId=d.Categories[Int32.Parse(e[4])].Id,Date=Ledger.Iso(start.AddDays(Math.Min(6+i*2,now.Day-1))),Time="16:45:00",Description=T(lang,e[0],e[1],e[2]),Amount=Decimal.Parse(e[3],CultureInfo.InvariantCulture),RateToCzk=1,ColorIndex=1+i*3});}
+        string[][] moreGoals={
+            new[]{"New laptop","Νέος υπολογιστής","Nový notebook","Bag","CZK","24000","14500"},
+            new[]{"Home improvements","Βελτιώσεις κατοικίας","Úpravy domácnosti","Home","CZK","60000","20000"},
+            new[]{"Weekend trip","Εκδρομή Σαββατοκύριακου","Víkendový výlet","Travel","EUR","350","280"},
+            new[]{"Car maintenance","Συντήρηση αυτοκινήτου","Údržba auta","Car","CZK","20000","8400"},
+            new[]{"Annual gifts","Δώρα χρονιάς","Dárky na celý rok","Bag","CZK","12000","6100"}};
+        for(int i=0;i<moreGoals.Length;i++){var g=moreGoals[i];d.Goals.Add(new SavingsGoal{Id=Ledger.NewId(),Name=T(lang,g[0],g[1],g[2]),Icon=g[3],Currency=g[4],TargetAmount=Decimal.Parse(g[5],CultureInfo.InvariantCulture),SavedAmount=Decimal.Parse(g[6],CultureInfo.InvariantCulture),TargetDate=Ledger.Iso(now.AddMonths(3+i)),ColorIndex=new[]{4,16,24,30,7}[i]});}
+        d.TermDeposits.Add(new TermDeposit{Id=Ledger.NewId(),Name=T(lang,"12-month fixed deposit","Δωδεκάμηνη κατάθεση","Vklad na 12 měsíců"),Icon="Bank",Currency="CZK",OpeningBalance=125000m,OpeningDate=Ledger.Iso(start.AddMonths(-3)),MaturityDate=Ledger.Iso(start.AddMonths(9)),ColorIndex=24});
+        d.TermDeposits.Add(new TermDeposit{Id=Ledger.NewId(),Name=T(lang,"Short-term reserve","Βραχυπρόθεσμο αποθεματικό","Krátkodobá rezerva"),Icon="Bank",Currency="CZK",OpeningBalance=35000m,OpeningDate=Ledger.Iso(start.AddMonths(-4)),MaturityDate=Ledger.Iso(start.AddDays(-2)),ColorIndex=9});
+        d.TermDeposits.Add(new TermDeposit{Id=Ledger.NewId(),Name=T(lang,"USD fixed deposit","Προθεσμιακή σε USD","Termínovaný vklad USD"),Icon="Bank",Currency="USD",OpeningBalance=1250m,OpeningDate=Ledger.Iso(start.AddMonths(-1)),MaturityDate=Ledger.Iso(start.AddMonths(2)),ColorIndex=28});
         Ledger.Validate(d); return d;
     }
     [STAThread] static int Main(string[] args)
