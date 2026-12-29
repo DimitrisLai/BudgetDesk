@@ -1,0 +1,52 @@
+name: Capture Store listing screenshots
+on:
+  push:
+    branches:
+      - store-screenshots-v2.26.2
+    paths:
+      - .github/workflows/store-screenshots.yml
+      - tools/StoreScreenshots.cs
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact published application
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'BudgetDesk_v2.26.2_Windows.zip'
+          Invoke-WebRequest -Uri 'https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.2/BudgetDesk_v2.26.2_Windows.zip' -OutFile $zip
+          $expected = '81838d036255018db79041e5a9fa84e8146c55afb862aeedc81aaef445ed18b2'
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Release ZIP hash mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP/published"
+          $exe = "$env:RUNNER_TEMP/published/BudgetDesk/BudgetDesk.exe"
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne '478103261334f0b73f0213cf989d14bc3261918c859b322cf59aa7faa2107882') { throw 'Released EXE hash mismatch' }
+          Write-Host "Verified released EXE $exe"
+      - name: Capture the released UI with localized fictional budgets
+        shell: pwsh
+        run: |
+          $src = Join-Path $env:GITHUB_WORKSPACE 'tools/StoreScreenshots.cs'
+          $app = "$env:RUNNER_TEMP/published/BudgetDesk"
+          $output = "$env:GITHUB_WORKSPACE/screenshots"
+          New-Item -ItemType Directory -Force $output | Out-Null
+          Push-Location $app
+          try {
+            & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /codepage:65001 /out:StoreScreenshots.exe /reference:BudgetDesk.exe /reference:System.Drawing.dll /reference:System.Windows.Forms.dll $src
+            if ($LASTEXITCODE -ne 0) { throw 'Capture harness compilation failed' }
+            & .\StoreScreenshots.exe $output
+            if ($LASTEXITCODE -ne 0) { throw 'Capture harness failed' }
+            if ((Get-ChildItem $output -Recurse -Filter *.png).Count -ne 36) { throw 'Missing captures' }
+          } finally { Pop-Location }
+      - name: Keep PNG captures
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: budgetdesk-store-screenshots
+          path: screenshots/
+          if-no-files-found: error
+          retention-days: 7
