@@ -1,8 +1,20 @@
-# BudgetDesk 2.026.4 Final verification
+# BudgetDesk 2.026.5 Final verification
 
-The release job compiles the EXE on Windows with the Microsoft C# compiler, checks its version and records its SHA-256. It runs the 21 test programs in Tests, including the category changes described in [the release notes](RELEASE-NOTES.md). The release ZIP includes a native summary and per-suite results under Support/Tests. The release page supplies the outer ZIP digest. Support/SHA256SUMS.txt lists the internal files.
+The release job compiles the EXE on Windows with the Microsoft C# compiler, checks its version and records its SHA-256. It runs the 21 test programs in Tests, including the upgrade and privacy changes described in [the release notes](RELEASE-NOTES.md). The release ZIP includes a native summary and per-suite results under Support/Tests. The release page supplies the outer ZIP digest. Support/SHA256SUMS.txt lists the internal files.
 
 The tests use temporary folders and synthetic examples. The compatibility suite examines the built EXE. The startup suite drives four launches. All other suites exercise compiled source. A CI pass cannot establish rendering on every desktop, behavior across every Windows session, Excel import behavior or an antivirus verdict. For local verification, run Support/Check-Windows.cmd from the extracted release and check the fresh report, date and executable hash.
+
+## Verification for 2.026.5
+
+[Release v2.26.5](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.5) · [ZIP checksum](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.5/SHA256SUMS.txt) · [Recovery and Store checks](UPGRADE-RECOVERY.md)
+
+Three focused C# probes reproduced the following issues against the unchanged 2.026.4 source under Mono. All three passed on the updated source. A transfer with an explicit midnight and one with no recorded time now share an instant. A reporting rate of 10⁻²⁸ is rejected before use. A 33,553,962-byte synthetic UTF-8 budget grew to 33,555,327 bytes during migration and could be saved, exported and read back.
+
+[Windows pre-merge run 52996668160](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52996668160) passed all 21 suites, including four EXE launches, before the final test and documentation updates. The independent Windows size test crossed from 33,554,038 to 33,555,381 bytes. The final package contains its own results in Support/Tests.
+
+The extended PatchTests suite checks midnight equivalence, a genuine one-second overdraft, rate and aggregate bounds, rejected restores, UTF-8 size and atomic export failures. It also checks migration with due entries, retention after 23 more saves, blocked writes, diagnostics, consent, protected snapshots and the CUSTOM DATA marker. The executable launch tests use temporary synthetic consent receipts. Separate UI tests choose the options in the real consent dialog.
+
+The portable JSON test embeds an exact 877-byte synthetic export from the first Windows build, with no user files or keys. Its SHA-256 is `2cc78e81fbe6b74ea5187f19683f5be4131bdc9bd13a0a0d20ad845481170bb9`. A later runner must verify these bytes, restore and re-protect them, verify the category link and time, add an entry and verify a new backup. Four larger fixtures also round-trip locally through protected storage, portable export and a separate folder. These standalone tests leave the real Store upgrade and installed-package recovery checks open.
 
 ## Windows package for 2.026.4
 

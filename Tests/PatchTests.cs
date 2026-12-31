@@ -224,13 +224,13 @@ internal static class PatchTests
     {
         var store=new BudgetStore(Path.Combine(root,"migrate"));
         Directory.CreateDirectory(store.Folder);
-        var legacy=OneAccount();
-        while(legacy.Categories.Count<20) legacy.Categories.Add(new Category {Id=Ledger.NewId(),Name="Custom "+legacy.Categories.Count,Icon="Car"});
-        legacy.Categories[8].Name="My custom label";
-        legacy.Categories[8].DefaultNameKey=null;
-        legacy.ExtendedCategoriesAdded=false;
-        legacy.PlannedExpenses.Add(new PlannedExpense {Id="p", AccountId="a",Description="Due",CategoryId=legacy.Categories[0].Id,
-            DueDate="2026-01-01",DueTime="01:00:00",AutoRecord=true,Amount=25});
+        var raw=File.ReadAllText(Path.Combine(samples,"06-Limits.fixture"));
+        var legacy=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<BudgetData>(raw);
+        Check(legacy.Categories.Count==20 && !legacy.ExtendedCategoriesAdded,"migration begins with exactly 20 original categories");
+        legacy.Bills[0].AutoRecord=true;
+        var due=new DateTime(2027,1,20,16,0,0);
+        legacy.PlannedExpenses.Add(new PlannedExpense {Id="p", AccountId="B",Description="Due",CategoryId=legacy.Categories[0].Id,
+            DueDate="2027-01-20",DueTime="15:31:00",AutoRecord=true,Amount=25});
         File.WriteAllText(store.FilePath,BudgetStore.Serialize(legacy));
         byte[] original=File.ReadAllBytes(store.FilePath);
         Check(!PrivacyConsent.Authorize(store,locked=>null) && !PrivacyConsent.Previous(store.Folder).HasValue &&
@@ -240,7 +240,8 @@ internal static class PatchTests
         Check(File.ReadAllBytes(path).SequenceEqual(original),"portable copy before consent preserves legacy JSON");
         Check(PrivacyConsent.Authorize(store,locked=>false),"explicit readable JSON choice");
         var changed=store.Load();
-        Check(changed.Categories.Count>20 && Ledger.PostDue(changed,new DateTime(2026,1,2))==1,"first due entry included with legacy category expansion");
+        Check(changed.Categories.Count==32 && changed.Categories.Take(20).Select(c=>c.Id).SequenceEqual(legacy.Categories.Select(c=>c.Id)) &&
+            Ledger.PostDue(changed,due)==2,"20 to 32 categories with a recurring payment and a one-off plan due on first launch");
         string recovery=Path.Combine(store.Folder,"Recovery");
         File.WriteAllText(recovery,"blocked");
         bool blocked=false;
@@ -257,13 +258,23 @@ internal static class PatchTests
         BudgetStore.ExportBackup(reopened,later);
         Check(Directory.GetFiles(Path.Combine(store.Folder,"Backups")).Length==20 &&
             original.SequenceEqual(File.ReadAllBytes(pinned)),"original bytes survive 23 further saves and restart outside rotation");
-        Check(BudgetStore.ReadBackup(later).Entries.Single().PlanId=="p" && BudgetStore.ReadBackup(pinned).Entries.Count==0,
+        Check(Ledger.PostDue(reopened,due)==0 && reopened.Categories.Count==32 && reopened.Entries.Count==62 &&
+            reopened.Entries.Count(e=>e.BillId=="b1")==1,"restart does not duplicate scheduled payments or added categories");
+        Check(BudgetStore.ReadBackup(later).Entries.Count(e=>e.PlanId=="p")==1 && BudgetStore.ReadBackup(pinned).Entries.Count==60,
             "keep post-upgrade activity separately from the pre-migration file");
     }
 
     static void Protection()
     {
         var store=new BudgetStore(Path.Combine(root,"protected"));
+        var blocked=new BudgetStore(Path.Combine(root,"blocked-consent"));
+        Directory.CreateDirectory(PrivacyConsent.ReceiptPath(blocked.Folder));
+        bool failed=false;
+        try { PrivacyConsent.Authorize(blocked,locked=>true); }
+        catch (IOException) { failed=true; }
+        catch (UnauthorizedAccessException) { failed=true; }
+        Check(failed && !File.Exists(blocked.FilePath) && !Directory.GetFiles(blocked.Folder,"*.tmp").Any(),
+            "a receipt write failure cannot create a budget or leave a temporary choice");
         var d=OneAccount();
         d.Categories.RemoveRange(1,d.Categories.Count-1);
         d.Categories[0].Id="groceries";
@@ -294,13 +305,56 @@ internal static class PatchTests
         Check(!PrivacyConsent.Previous(fresh.Folder).HasValue && PrivacyConsent.Authorize(fresh,locked=>false),"new folder requests consent independently");
         fresh.Save(BudgetStore.ReadBackup(portable));
         Check(!ProfileProtection.HasMarker(fresh.FilePath) && fresh.Load().Entries.Single().Amount==12.34m,"portable export restores into a separate plain profile");
-        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true")
-            Console.WriteLine("Synthetic portable recovery sample: "+File.ReadAllText(portable));
+        foreach(string name in new[]{"03-FX.fixture","04-Delete.fixture","06-Limits.fixture","07-Calendar.fixture"})
+        {
+            var complex=BudgetStore.ReadBackup(Path.Combine(samples,name));
+            reopen.Save(complex);
+            BudgetStore.ExportBackup(reopen.Load(),portable);
+            fresh.Save(BudgetStore.ReadBackup(portable));
+            Check(BudgetStore.Serialize(complex)==BudgetStore.Serialize(fresh.Load()),"all fields survive protected storage and portable restore for "+name);
+        }
         File.Delete(PrivacyConsent.ReceiptPath(store.Folder));
         Check(!PrivacyConsent.Authorize(new BudgetStore(store.Folder),locked=>false) && ProfileProtection.HasMarker(store.FilePath),
             "withdrawal and a later JSON choice cannot downgrade a protected file");
         File.WriteAllText(PrivacyConsent.ReceiptPath(store.Folder),"invalid");
         Check(!PrivacyConsent.Previous(store.Folder).HasValue,"invalid consent receipt requires a new decision");
+    }
+
+    // Readable, synthetic export produced by the Windows runner in Actions run 52996668160.
+    // Copy the exact UTF-8 bytes to another machine without a DPAPI key or consent file.
+    static void PortableRecovery()
+    {
+        const string exported =
+            @"{""SchemaVersion"":8,""BaseCurrency"":""CZK"",""Language"":""en"",""Appearance"":""light""," +
+            @"""Rates"":{""CZK"":1},""Accounts"":[{""ColorIndex"":0,""Id"":""a"",""Name"":""Synthetic account""," +
+            @"""Icon"":""Bank"",""Currency"":""CZK"",""OpeningBalance"":500,""OpeningDate"":""2025-01-01""}]," +
+            @"""TermDeposits"":[],""Categories"":[{""DefaultNameKey"":""Groceries"",""Id"":""groceries""," +
+            @"""Name"":""Groceries"",""Icon"":""Basket"",""MonthlyBudgetCzk"":0}],""ExtendedCategoriesAdded"":true," +
+            @"""Entries"":[{""ColorIndex"":0,""Id"":""e"",""Kind"":""Expense"",""Date"":""2026-10-10"",""Time"":""09:10:11""," +
+            @"""ScheduledTime"":null,""PurchaseCurrency"":null,""ExchangeRate"":0,""AccountId"":""a""," +
+            @"""ToAccountId"":null,""CategoryId"":""groceries"",""Description"":""Synthetic receipt"",""Payee"":null," +
+            @"""Amount"":12.34,""ReceivedAmount"":0,""RateToCzk"":1,""BillId"":null,""ScheduledDate"":null," +
+            @"""PlanId"":null,""Splits"":null}],""Bills"":[],""PlannedExpenses"":[],""Goals"":[],""Payees"":[]," +
+            @"""Templates"":[],""ProcessedOccurrences"":[]}";
+        string path=Path.Combine(root,"other-machine.json");
+        File.WriteAllText(path,exported,new System.Text.UTF8Encoding(false));
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+            Check(BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(path))).Replace("-","").ToLowerInvariant()==
+                "2cc78e81fbe6b74ea5187f19683f5be4131bdc9bd13a0a0d20ad845481170bb9","portable export from another Windows runner has the original SHA-256");
+        var target=new BudgetStore(Path.Combine(root,"recovered"));
+        Directory.CreateDirectory(target.Folder);
+        Check(PrivacyConsent.Authorize(target,locked=>true),"independent Windows profile can choose its own protection");
+        target.Save(BudgetStore.ReadBackup(path));
+        var data=target.Load();
+        Check(ProfileProtection.HasMarker(target.FilePath) && data.Accounts.Single().Name=="Synthetic account" &&
+            data.Entries.Single().Time=="09:10:11" && data.Entries.Single().CategoryId==data.Categories.Single().Id &&
+            Ledger.TotalBalance(data,new DateTime(2026,12,31))==487.66m,"another machine restores and re-protects the portable budget");
+        data.Entries.Add(new Entry {Id="new",Kind="Income",AccountId="a",Amount=10,RateToCzk=1,Date="2026-10-11",Description="New receipt"});
+        target.Save(data);
+        var later=Path.Combine(root,"after-transfer.json");
+        BudgetStore.ExportBackup(target.Load(),later);
+        Check(BudgetStore.ReadBackup(path).Entries.Count==1 && BudgetStore.ReadBackup(later).Entries.Count==2 &&
+            Ledger.TotalBalance(BudgetStore.ReadBackup(later),new DateTime(2026,12,31))==497.66m,"fresh backup keeps new activity separate from original export");
     }
 
     static void PrivacyUi()
@@ -389,7 +443,7 @@ internal static class PatchTests
     {
         samples=args[0]; root=Path.Combine(Path.GetTempPath(),"budget-patch-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
-        try { Storage(); Retention(); Plans(); Rounding(); MomentsAndRates(); Migration(); Protection(); PrivacyUi(); PrivacyLogs(); Expansion(); Logs(); Console.WriteLine(checks+" patch checks passed."); return 0; }
+        try { Storage(); Retention(); Plans(); Rounding(); MomentsAndRates(); Migration(); Protection(); PortableRecovery(); PrivacyUi(); PrivacyLogs(); Expansion(); Logs(); Console.WriteLine(checks+" patch checks passed."); return 0; }
         catch(Exception ex){ Console.Error.WriteLine("FAIL "+ex);return 1; }
         finally {Directory.Delete(root,true);}
     }

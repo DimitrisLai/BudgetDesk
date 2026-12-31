@@ -1,12 +1,20 @@
-# BudgetDesk 2.026.4 Final
+# BudgetDesk 2.026.5 Final
 
-Track the money in your wallet, bank accounts and term deposits in one offline Windows app. Record a purchase in the currency on the receipt, see which bills are coming up, and check where your money went at the end of the month. Your budget stays in a local JSON file. Available in English, Greek and Czech.
+Track the money in your wallet, bank accounts and term deposits in one offline Windows app. Record a purchase in the currency on the receipt, see which bills are coming up, and check where your money went at the end of the month. Your budget stays on your computer. You choose Windows profile protection or readable JSON. Available in English, Greek and Czech.
 
-[![Download for Windows · 2.026.4 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026.4_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.4/BudgetDesk_v2.26.4_Windows.zip)
+[![Download for Windows · 2.026.5 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026.5_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.5/BudgetDesk_v2.26.5_Windows.zip)
 
-[Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.4) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
+[Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.5) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
-[**21 suites passed on Windows**](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52975906492) on 31 December 2026, including category migration, inline editing, a purchase split across 100 categories and four launches of the packaged application. [Download verification and SHA-256](VALIDATION.md)
+## What changed in 2.026.5
+
+Equivalent midnight transfers now count together when checking term deposits. An older budget can grow past 32 MiB as missing categories are added. This release checks the expanded UTF-8 data against the same 40 MiB limit on load, save, export and restore. Unsupported rates are rejected before replacing a good budget. **CUSTOM DATA** stays visible when changing language or theme.
+
+**Before opening your budget**, you can export the original, exit, or agree to local processing. Windows protection ties new saves to this Windows profile. Keep a separate, recent JSON export for recovery on another machine. JSON and CSV exports are readable. Earlier files may still be readable after conversion. Use **Privacy** to withdraw consent and close.
+
+The app keeps an extra verified original in the **Recovery** subfolder when it first replaces data for a migration, enables protection or crosses the old 20-category limit. This copy is separate from the 20 rotating backups. Keep both the original and a fresh export with your later entries. The app attempts to write local technical logs on each launch.
+
+[Privacy and storage](PRIVACY.md) · [Verification](VALIDATION.md) · [Recovery and Store checks](UPGRADE-RECOVERY.md)
 
 ## Expense categories
 
@@ -52,7 +60,7 @@ The three illustrated user guides work offline. Each has a linked contents page,
 
 ## Try a separate budget
 
-In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. Use the [Greek checklist](WINDOWS-CHECKLIST-EL.md) or [English checklist](WINDOWS-CHECKLIST.md). The 2.026.4 sandbox uses `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.4` and shows **CUSTOM DATA** in the window title. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
+In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. Use the [Greek checklist](WINDOWS-CHECKLIST-EL.md) or [English checklist](WINDOWS-CHECKLIST.md). The 2.026.5 sandbox uses `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.5` and shows **CUSTOM DATA** in the window title. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
 
 ## Build and verification
 
