@@ -1,9 +1,9 @@
-# BudgetDesk 2.026.2 Final — Windows smoke-test checklist
+# BudgetDesk 2.026.3 Final — Windows smoke-test checklist
 
-Export a JSON backup before updating. Open BudgetDesk.exe and compare your existing balances, allowing for automatic entries that fell due while the app was closed. For all edits, deletions and restore tests use **Support/Test-Sandbox.cmd**. Look for **CUSTOM DATA** in the window title. The sandbox stores its own budget in `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.2`. See the [release notes](RELEASE-NOTES.md) for examples and the upgrade steps.
+Export a JSON backup before updating. Open BudgetDesk.exe and compare your existing balances, allowing for automatic entries that fell due while the app was closed. For all edits, deletions and restore tests use **Support/Test-Sandbox.cmd**. Look for **CUSTOM DATA** in the window title. The sandbox stores its own budget in `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.3`. See the [release notes](RELEASE-NOTES.md) for examples and the upgrade steps.
 
 - [ ] Existing accounts, bank order, balances, entries, plans and savings goals load correctly.
-- [ ] Fund a term deposit with 4,000 CZK from a 10,000 CZK bank account. The account, deposit and combined balances should read 6,000, 4,000 and 10,000 CZK. Return part before maturity and the rest at maturity. Confirm the transfers appear once in history and leave income and expenses unchanged.
+- [ ] Select a bank account with 10,000 CZK as the funding source for a new 4,000 CZK deposit. The account, deposit and combined balances should read 6,000, 4,000 and 10,000 CZK. Return part before maturity and the rest at maturity. Confirm the transfers appear once in history and leave income and expenses unchanged.
 - [ ] Reopen a JSON backup and check the deposit maturity, currency, color, transfers and remaining balance.
 - [ ] Daily expenses → Templates → + New: save a template with an optional amount. Use it, enter an amount and Save. Exactly one new transaction is recorded.
 - [ ] Use a template and cancel its draft. The balance and transaction count stay unchanged.
@@ -18,3 +18,10 @@ Export a JSON backup before updating. Open BudgetDesk.exe and compare your exist
 
 If something fails, note the step, what you entered and what happened. For launch errors, Start-BudgetDesk.cmd creates a startup report.
 - [ ] In the test budget, leave a transaction unchecked. Verify each editing path and the total record count. Choose **Delete account and all linked records**. Reopen the sandbox and check that all listed records were removed, transfers reversed and payee profiles retained.
+
+## Term deposit corrections in 2.026.3
+
+- [ ] In the sandbox add a new deposit with the default funding source. Confirm the full amount is added to the total and regular accounts are unchanged. Edit the amount and check it after reopening.
+- [ ] Select an account with too little money. Check the displayed amount and starting date. Switch back to Existing deposit balance and confirm the debit disappears.
+- [ ] Correct one incoming transfer on a deposit with several transfers. Verify both balances and check that the other amounts and dates are intact.
+- [ ] Cancel Delete and verify the history. Then confirm deletion of a test deposit, compare the account balances with the preview and verify its transfers are gone. Confirm unrelated deposits are intact.

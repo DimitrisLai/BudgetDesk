@@ -10,7 +10,7 @@ For 1.0.1, it downloads the successful review artifact from run 42411149445, ver
 
 The workflow verifies all internal checksums and the completed ZIP. It creates a draft release, downloads and checks the uploaded assets, then publishes the release as latest. It does not overwrite an existing version. Failed builds or checks stop publication.
 
-Users download the attached **BudgetDesk_v2.26.2_Windows.zip** from [Releases](https://github.com/DimitrisLai/BudgetDesk/releases), extract it and run BudgetDesk.exe. The second asset, **SHA256SUMS.txt**, contains the ZIP checksum. GitHub also supplies source-code archives.
+Users download the attached **BudgetDesk_v2.26.3_Windows.zip** from [Releases](https://github.com/DimitrisLai/BudgetDesk/releases), extract it and run BudgetDesk.exe. The second asset, **SHA256SUMS.txt**, contains the ZIP checksum. GitHub also supplies source-code archives.
 
 ## Prepare the next version
 

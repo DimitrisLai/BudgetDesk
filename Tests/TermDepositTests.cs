@@ -119,6 +119,153 @@ internal static class TermDepositTests
         Application.DoEvents();
     }
 
+    private static void SelectDeposit(MainForm main, string id)
+    {
+        var grid = Named<DataGridView>(main,"TermDepositsPagerGrid");
+        grid.CurrentCell = grid.Rows.Cast<DataGridViewRow>().Single(r => (string)r.Tag == id).Cells[0];
+    }
+
+    private static void Corrections(string folder)
+    {
+        var store = new BudgetStore(folder);
+        var d = Sample();
+        var today = DateTime.Today;
+        d.Accounts[0].Name = "Test Wallet";
+        d.Accounts[0].OpeningBalance = 100;
+        d.Accounts.Add(new Account { Id="other", Name="Savings", Currency="CZK", Icon="Bank",
+            OpeningDate="2020-01-01", OpeningBalance=500000 });
+        using (var main = new MainForm(store,d,false))
+        {
+            main.Size=new Size(1000,700); main.Show(); main.ShowPage(5); Application.DoEvents();
+            Check(!Named<Button>(main,"DeleteTermDeposit").Enabled,"empty list cannot delete anything");
+            Modal(Named<Button>(main,"NewTermDeposit").PerformClick, f=>{
+                var funding = Named<ComboBox>(f,"DepositFunding");
+                var amount = Named<NumericUpDown>(f,"DepositOpeningAmount");
+                var debit = Named<NumericUpDown>(f,"DepositFundingDebit");
+                var hint = Named<Label>(f,"DepositHint");
+                Named<TextBox>(f,"DepositName").Text = "Standalone";
+                amount.Value = 120000;
+                Check(Icons.Selected(funding)=="" && !debit.Visible && hint.Text.Contains("No account"),
+                    "new deposit defaults to independent funds without a debit");
+                Icons.Choose(funding,"bank");
+                Check(debit.Visible && debit.Value==120000 && hint.ForeColor==Theme.Red &&
+                    hint.Text.Contains(Theme.MoneyText(100,"CZK")),"selected account shows its own shortfall, independent of total assets");
+                Icons.Choose(funding,"other");
+                Check(hint.ForeColor!=Theme.Red && hint.Text.Contains(Theme.MoneyText(500000,"CZK")),
+                    "switching to a funded account updates availability");
+                var open = Named<DateTimePicker>(f,"DepositOpeningDate");
+                open.Value = new DateTime(2019,12,30);
+                Check(hint.ForeColor==Theme.Red && hint.Text.Contains(Theme.MoneyText(0,"CZK")),
+                    "starting date changes recompute the available source balance");
+                open.Value = today;
+                Check(hint.ForeColor!=Theme.Red && hint.Text.Contains(Theme.MoneyText(500000,"CZK")),
+                    "changing the date back restores the correct preview");
+                Icons.Choose(funding,"");
+                Check(!debit.Visible && debit.Value==0 && amount.Value==120000,"switching back removes the debit without clearing the amount");
+                f.AcceptButton.PerformClick();
+            });
+            string own=main.Data.TermDeposits.Single().Id;
+            Check(main.Data.Entries.Count==0 && Ledger.TotalBalance(main.Data,today)==620100 &&
+                Ledger.Balance(main.Data,"bank",today)==100,"120000 CZK saves without debiting the wallet or recording income");
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick, f=>{
+                Named<NumericUpDown>(f,"DepositOpeningAmount").Value=120100;
+                Modal(Named<Button>(f,"DeleteFromDepositEditor").PerformClick, confirm=>{
+                    Check(confirm.AcceptButton==confirm.CancelButton,"cancel is the default in the delete review");
+                    confirm.CancelButton.PerformClick();
+                });
+                Check(f.Visible && Named<NumericUpDown>(f,"DepositOpeningAmount").Value==120100,
+                    "cancelling deletion keeps the editor and its unsaved amount");
+                f.AcceptButton.PerformClick();
+            });
+            Check(Ledger.Balance(store.Load(),own,today)==120100,"independent amount correction survives reload");
+            Modal(Named<Button>(main,"NewTermDeposit").PerformClick, f=>{
+                Named<TextBox>(f,"DepositName").Text="Test small";
+                Icons.Choose(Named<ComboBox>(f,"DepositFunding"),"bank");
+                Named<NumericUpDown>(f,"DepositOpeningAmount").Value=40;
+                f.AcceptButton.PerformClick();
+            });
+            var first=main.Data.Entries.Single();
+            string dep=first.ToAccountId;
+            SelectDeposit(main,dep);
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick, f=>{
+                var amount=Named<NumericUpDown>(f,"DepositOpeningAmount");
+                Check(amount.Enabled && amount.Value==40 && Icons.Selected(Named<ComboBox>(f,"DepositFunding"))==first.Id,
+                    "locked deposit shows its actual 40 CZK transfer for editing");
+                amount.Value=98;
+                Check(Named<NumericUpDown>(f,"DepositFundingDebit").Value==98 && Named<Label>(f,"DepositHint").ForeColor!=Theme.Red,
+                    "an existing debit is added back once for the availability check");
+                f.AcceptButton.PerformClick();
+            });
+            Check(main.Data.Entries.Single().Id==first.Id && main.Data.Entries.Single().Time==first.Time &&
+                Ledger.Balance(main.Data,"bank",today)==2 && Ledger.Balance(main.Data,dep,today)==98 &&
+                Ledger.TotalBalance(main.Data,today)==620200,"40 to 98 updates the original transfer, same ID and time, no double count");
+            Reject(main.Data,x=>Ledger.SaveTransfer(x,first.Id,x.Accounts[0],x.TermDeposits.Single(t=>t.Id==dep),
+                today,first.Time,101,101,"",0),"a correction exceeding the complete source balance is still rejected");
+            main.Commit(x=>{
+                var locked=x.TermDeposits.Single(t=>t.Id==dep);
+                Ledger.SaveTransfer(x,null,locked,x.Accounts[1],today,"23:59:59",10,10,"Part return",0);
+                Ledger.SaveTransfer(x,null,x.Accounts[1],x.TermDeposits.Single(t=>t.Id==own),today,null,200,200,"Keep this",0);
+            });
+            var keep = main.Data.Entries.Last();
+            SelectDeposit(main,own);
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick, f=>{
+                Check(Named<NumericUpDown>(f,"DepositOpeningAmount").Value==120100,"opening amount stays editable after a top-up");
+                Named<NumericUpDown>(f,"DepositOpeningAmount").Value=120000;
+                f.AcceptButton.PerformClick();
+            });
+            Check(Ledger.Balance(main.Data,own,today)==120200 && main.Data.Entries.Last().Id==keep.Id,
+                "correcting the opening balance preserves later funding");
+            SelectDeposit(main,dep);
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick,f=>{
+                Named<NumericUpDown>(f,"DepositOpeningAmount").Value=90;
+                f.AcceptButton.PerformClick();
+            });
+            Check(Ledger.Balance(main.Data,dep,today)==80 && Ledger.Balance(main.Data,"bank",today)==10,
+                "a partial withdrawal remains posted after correcting the initial transfer");
+            main.Commit(x=>{
+                var locked=x.TermDeposits.Single(t=>t.Id==dep);
+                Ledger.SaveTransfer(x,null,x.Accounts[1],locked,today,"15:30:00",12,12,"Second credit",3);
+            });
+            string topup = main.Data.Entries.Last().Id;
+            SelectDeposit(main,dep);
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick,f=>{
+                Icons.Choose(Named<ComboBox>(f,"DepositFunding"),topup);
+                var amount=Named<NumericUpDown>(f,"DepositOpeningAmount");
+                Check(amount.Value==12 && Named<Label>(f,"DepositHint").Text.Contains(Theme.MoneyText(499810,"CZK")),
+                    "selecting another transfer loads its own amount and bank availability");
+                amount.Value=22; f.AcceptButton.PerformClick();
+            });
+            Entry edited = main.Data.Entries.Single(e=>e.Id==topup);
+            Check(edited.Amount==22 && edited.Description=="Second credit" && edited.ColorIndex==3 &&
+                edited.Time=="15:30:00" && main.Data.Entries.Single(e=>e.Id==first.Id).Amount==90 &&
+                Ledger.Balance(main.Data,dep,today)==102,"editing a second deposit transfer preserves metadata and all other entries");
+            SelectDeposit(main,dep);
+            var prior = File.ReadAllText(store.FilePath);
+            Modal(Named<Button>(main,"DeleteTermDeposit").PerformClick,f=>{
+                string details=Named<TextBox>(f,"DepositDeletionDetails").Text;
+                Check(details.Contains("Test small") && details.Contains("Test Wallet") && details.Contains("Savings") &&
+                    details.Contains("Linked transfers removed: 3") && details.Contains(Theme.MoneyText(102,"CZK")),
+                    "review identifies the selected record, both affected accounts, balance and linked transfer count");
+                f.CancelButton.PerformClick();
+            });
+            Check(File.ReadAllText(store.FilePath)==prior,"cancelling a deletion preserves the saved file byte for byte");
+            Modal(Named<Button>(main,"DeleteTermDeposit").PerformClick,f=>Named<Button>(f,"ConfirmDeleteTermDeposit").PerformClick());
+            var reloaded = store.Load();
+            Check(reloaded.TermDeposits.Single().Id==own && reloaded.Entries.Single().Id==keep.Id &&
+                Ledger.Balance(reloaded,"bank",today)==100 && Ledger.Balance(reloaded,"other",today)==499800 &&
+                Ledger.TotalBalance(reloaded,today)==620100,"deleting a locked deposit reverses only its own transfers and survives reopening");
+            Check(Directory.GetFiles(Path.Combine(folder,"Backups")).Any(path=>File.ReadAllText(path)==prior),
+                "automatic backup retains the budget immediately before deletion");
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick,f=>{
+                Modal(Named<Button>(f,"DeleteFromDepositEditor").PerformClick,
+                    confirm=>Named<Button>(confirm,"ConfirmDeleteTermDeposit").PerformClick());
+            });
+            Check(!store.Load().TermDeposits.Any() && !main.Data.Entries.Any() && Ledger.TotalBalance(main.Data,today)==500100,
+                "delete in Edit removes independent principal and unwinds a later transfer");
+            main.Close();
+        }
+    }
+
     private static void Windows(string folder)
     {
         var store = new BudgetStore(folder); var today = DateTime.Today;
@@ -131,6 +278,7 @@ internal static class TermDepositTests
                 nav.Controls.Cast<Control>().All(c=>c.Visible && c.Right<=nav.ClientSize.Width),"all six tabs fit at 1000 × 700 with deposits second");
             termTab.PerformClick();
             Modal(Named<Button>(main,"NewTermDeposit").PerformClick, f=>{
+                Icons.Choose(Named<ComboBox>(f,"DepositFunding"),"bank");
                 Named<TextBox>(f,"DepositName").Text="Test term"; Named<NumericUpDown>(f,"DepositOpeningAmount").Value=4000;
                 f.AcceptButton.PerformClick();
             });
@@ -184,6 +332,7 @@ internal static class TermDepositTests
             Check(main.Data.Entries.Count==3 && Ledger.TotalBalance(main.Data,today)==12500,"a pre-existing EUR deposit adds its opening balance without debiting a second account");
             Modal(Named<Button>(main,"NewTermDeposit").PerformClick, f=>{
                 Named<TextBox>(f,"DepositName").Text="New EUR";
+                Icons.Choose(Named<ComboBox>(f,"DepositFunding"),"bank");
                 Icons.Choose(Named<ComboBox>(f,"DepositCurrency"),"EUR");
                 Named<NumericUpDown>(f,"DepositOpeningAmount").Value=20;
                 var debit=Named<NumericUpDown>(f,"DepositFundingDebit");
@@ -193,11 +342,47 @@ internal static class TermDepositTests
             var fx=main.Data.TermDeposits.Single(t=>t.Name=="New EUR");
             Check(main.Data.Entries.Last().Amount==510 && main.Data.Entries.Last().ReceivedAmount==20 &&
                 Ledger.Balance(main.Data,fx.Id,today)==20,"one-step FX funding saves the actual bank debit and deposit credit");
+            SelectDeposit(main,fx.Id);
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick, f=>{
+                var amount=Named<NumericUpDown>(f,"DepositOpeningAmount");
+                var debit=Named<NumericUpDown>(f,"DepositFundingDebit");
+                Check(amount.Value==20 && debit.Value==510 && debit.Enabled,"editing FX starts with the actual posted amounts");
+                amount.Value=21;
+                Check(debit.Value==510,"credit corrections do not silently reprice an FX debit");
+                debit.Value=520; f.AcceptButton.PerformClick();
+            });
+            Check(main.Data.Entries.Last().Amount==520 && main.Data.Entries.Last().ReceivedAmount==21 &&
+                Ledger.Balance(main.Data,fx.Id,today)==21 && Ledger.Balance(main.Data,"bank",today)==8980,
+                "editing FX saves both corrected amounts on the same transfer");
+            SelectDeposit(main,id);
+            Modal(Named<Button>(main,"EditTermDeposit").PerformClick, f=>{
+                Icons.Choose(Named<ComboBox>(f,"DepositFunding"),"");
+                Named<NumericUpDown>(f,"DepositOpeningAmount").Value=50;
+                f.CancelButton.PerformClick();
+            });
+            Check(Ledger.Balance(main.Data,id,today)==500,"cancelling an amount change leaves all prior postings intact");
             main.Commit(d=>{d.Language="el"; d.Appearance="dark";});
             Check(Named<DataGridView>(main,"TermDepositsPagerGrid").Columns["maturity"].HeaderText=="Ημερομηνία λήξης" &&
                 Named<DataGridView>(main,"TermDepositsPagerGrid").BackgroundColor==Theme.Surface,"Greek deposit controls work in dark mode");
             main.Commit(d=>d.Language="cs");
             Check(Named<DataGridView>(main,"TermDepositsPagerGrid").Columns["deposit"].HeaderText=="Termínovaný vklad","Czech deposit controls use the banking terminology");
+            foreach (string language in new[]{"cs","el","en"})
+            {
+                main.Commit(d=>d.Language=language);
+                Application.DoEvents();
+                var del=Named<Button>(main,"DeleteTermDeposit");
+                Check(del.Text==UiText.Get("Delete") && del.Visible && del.Enabled && del.Right<=del.Parent.ClientSize.Width,
+                    language+" delete button is available at 1000 x 700");
+                var heading = Named<Label>(main,"DepositsHeading");
+                Check(heading.Text.Length==0 || TextRenderer.MeasureText(heading.Text,heading.Font).Width <=
+                    heading.Parent.ClientSize.Width - del.Parent.Width,language+" title fits beside the deposit actions");
+                Modal(Named<Button>(main,"NewTermDeposit").PerformClick, f=>{
+                    var hint=Named<Label>(f,"DepositHint");
+                    Check(hint.Text.StartsWith(language=="el" ? "Το ποσό" : language=="cs" ? "Částka" : "No account"),
+                        language+" independent funding explanation");
+                    f.CancelButton.PerformClick();
+                });
+            }
             main.Close();
         }
     }
@@ -209,6 +394,7 @@ internal static class TermDepositTests
         try {
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             Accounting(Path.Combine(folder,"ledger")); Windows(Path.Combine(folder,"ui"));
+            Corrections(Path.Combine(folder,"corrections"));
             Console.WriteLine(checks+" term-deposit checks passed."); return 0;
         } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
         finally { if(Directory.Exists(folder)) Directory.Delete(folder,true); }

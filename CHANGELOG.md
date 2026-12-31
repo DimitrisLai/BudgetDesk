@@ -1,5 +1,14 @@
 # Budget Desk — changelog
 
+## 2.026.3 Final · 31 December 2026
+
+- Start new term deposits without charging a regular account. Show the selected funding account’s balance for the chosen day and explain any shortfall.
+- Allow corrections to the opening balance and individual incoming transfers. Preserve posting dates, unrelated transfers and previously entered currency amounts.
+- Add Delete to the list and the editor. Preview the balance changes and linked transfer count, default to Cancel and verify the budget is still current before removal.
+- Update the English, Greek and Czech manuals, including the deposit screenshots. Keep schema 8 and the stable budget folder.
+
+[Upgrade instructions and examples](RELEASE-NOTES.md)
+
 ## 2.026.2 Final · 25 December 2026
 
 - Lock the active data folder, detect external file changes and recheck a planned expense after the delete prompt.
@@ -9,7 +18,7 @@
 - Include the 2.026.1 improvements to charge confirmations, category limits, filter reset, safe export and log fallback. Schema 8 and the normal data folder are unchanged.
 - Preserve automatic backup order across identical Windows clock ticks and clock rollback. Limit rotation to automatic snapshot names.
 
-[Upgrade instructions and examples](RELEASE-NOTES.md)
+[2.026.2 release notes](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.2)
 
 ## 2.026 Final · December 2026
 

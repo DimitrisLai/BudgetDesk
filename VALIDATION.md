@@ -1,10 +1,16 @@
-# BudgetDesk 2.026.2 Final verification
+# BudgetDesk 2.026.3 Final verification
 
-The release job compiles the EXE on Windows with the Microsoft C# compiler, checks its version and records its SHA-256. It runs the 21 test programs in Tests, including the seven groups of fixes described in [the release notes](RELEASE-NOTES.md). The release ZIP includes a native summary and per-suite results under Support/Tests. The release page supplies the outer ZIP digest. Support/SHA256SUMS.txt lists the internal files.
+The release job compiles the EXE on Windows with the Microsoft C# compiler, checks its version and records its SHA-256. It runs the 21 test programs in Tests, including the deposit corrections described in [the release notes](RELEASE-NOTES.md). The release ZIP includes a native summary and per-suite results under Support/Tests. The release page supplies the outer ZIP digest. Support/SHA256SUMS.txt lists the internal files.
 
 The tests use temporary folders and synthetic examples. The compatibility suite examines the built EXE. The startup suite drives four launches. All other suites exercise compiled source. A CI pass cannot establish rendering on every desktop, behavior across every Windows session, Excel import behavior or an antivirus verdict. For local verification, run Support/Check-Windows.cmd from the extracted release and check the fresh report, date and executable hash.
 
-## Published Windows build on 25 December 2026
+## Windows package for 2.026.3
+
+[Release v2.26.3](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.3) · [ZIP checksum](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.3/SHA256SUMS.txt)
+
+The deposit suite covers independent balances, insufficient funds, dated account availability, correction of individual transfers, foreign currency debits, cancellation, deletion, backups and reopening. The Windows ZIP contains the results in `Support/Tests/Windows-CI-TermDepositTests.txt` and the build summary in `Support/Tests/Windows-CI-summary.txt`.
+
+## Previous Windows build on 25 December 2026
 
 [Release v2.26.2](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.2) was built from [commit c582fdc9](https://github.com/DimitrisLai/BudgetDesk/commit/c582fdc926a0d2e48670c4be8aaf83b1e269ec23). [GitHub Actions run 51789701257](https://github.com/DimitrisLai/BudgetDesk/actions/runs/51789701257) completed all 21 suites with 595 PASS lines. All 21 test programs exited successfully.
 

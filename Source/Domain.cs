@@ -564,6 +564,25 @@ namespace BudgetDesk
         public static decimal TermDepositTotal(BudgetData d, DateTime date)
         { return TotalInBase(d, d.TermDeposits, Balances(d, date)); }
 
+        internal static void DeleteTermDeposit(BudgetData d, string id)
+        {
+            Require(d.TermDeposits.Any(t => t.Id == id), "Select a term deposit first.");
+            d.Entries.RemoveAll(e => e.Kind == "Transfer" && (e.AccountId == id || e.ToAccountId == id));
+            d.TermDeposits.RemoveAll(t => t.Id == id);
+        }
+
+        // Calculate the source balance without the original posting when editing a transfer.
+        internal static decimal FundingAvailable(BudgetData d, string bankId, DateTime date, Entry original)
+        {
+            decimal available = Balance(d, bankId, date);
+            if (original != null && Day(original.Date) <= date.Date)
+            {
+                if (original.AccountId == bankId) available += original.Amount;
+                if (original.ToAccountId == bankId) available -= original.ReceivedAmount;
+            }
+            return available;
+        }
+
         public static void SaveTransfer(BudgetData d, string entryId, Account from, Account to,
             DateTime date, string time, decimal sent, decimal received, string description, int color)
         {
@@ -575,13 +594,10 @@ namespace BudgetDesk
             if (to is TermDeposit && (entryId == null || entry.AccountId != from.Id ||
                 entry.Date != Iso(date) || sent > entry.Amount))
             {
-                decimal available = Balance(d, from.Id, date);
-                if (entryId != null && Day(entry.Date) <= date.Date)
-                {
-                    if (entry.AccountId == from.Id) available += entry.Amount;
-                    if (entry.ToAccountId == from.Id) available -= entry.ReceivedAmount;
-                }
-                Require(sent <= available, "The transfer exceeds the available account balance.");
+                decimal available = FundingAvailable(d, from.Id, date, entryId == null ? null : entry);
+                Require(sent <= available, UiText.Format("{0} has {1} available on {2}. The requested debit is {3}.",
+                    from.Name, available.ToString("N2") + " " + from.Currency, date.ToString("d MMM yyyy",UiText.Culture),
+                    sent.ToString("N2") + " " + from.Currency));
             }
             if (entryId == null || entry.AccountId != from.Id) entry.RateToCzk = Rate(d, from.Currency);
             entry.AccountId = from.Id;

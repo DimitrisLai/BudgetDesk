@@ -1,4 +1,4 @@
-BUDGET DESK 2.026.2 Final — WINDOWS
+BUDGET DESK 2.026.3 Final — WINDOWS
 
 Updating? First export a JSON backup in the old app under Settings & backup,
 then close it. Extract the entire new ZIP to a new folder.
@@ -11,6 +11,11 @@ Manuals/Ellinika.pdf or .html      Ελληνικό εγχειρίδιο χρή�
 Support/Test-Sandbox.cmd   Separate, initially empty budget for testing
 Support/Try-Demo.cmd       Separate budget with sample data
 Support/Start-BudgetDesk.cmd  Starts the app with diagnostics if needed
+
+New term deposits start with Existing deposit balance. Select a funding
+account for money already recorded there. Edit corrects an opening amount
+or transfer. Delete removes the deposit and linked transfers after review.
+Use Transfer out for a withdrawal. See page 6 of the manual.
 
 Choose Item color when creating or editing an account, payment, entry or goal.
 The illustrated manuals include the palette and examples for all six tabs.

@@ -37,11 +37,27 @@ namespace BudgetDesk
 
             Button add = Theme.Button(UiText.Get("+ New deposit"), true);
             Button edit = Theme.Button(UiText.Get("Edit"), false);
+            Button delete = Theme.Button(UiText.Get("Delete"), false);
+            delete.Name = "DeleteTermDeposit"; delete.ForeColor = Theme.Red;
             Button fund = Theme.Button(UiText.Get("Transfer in"), false);
             Button withdraw = Theme.Button(UiText.Get("Transfer out"), false);
             add.Name = "NewTermDeposit"; edit.Name = "EditTermDeposit";
             fund.Name = "FundTermDeposit"; withdraw.Name = "WithdrawTermDeposit";
-            layout.Controls.Add(Section(UiText.Get("Your term deposits"), "", edit, fund, withdraw, add), 0, 1);
+            string fullTitle = UiText.Get("Your term deposits");
+            var toolbar = Section(fullTitle, "", edit, delete, fund, withdraw, add);
+            var heading = toolbar.Controls.OfType<Label>().Single();
+            heading.Name = "DepositsHeading";
+            var actions = toolbar.Controls.OfType<FlowLayoutPanel>().Single();
+            Action fitTitle = delegate {
+                int space = toolbar.ClientSize.Width - actions.Width;
+                string compact = UiText.Get("Term deposits");
+                heading.Text = TextRenderer.MeasureText(fullTitle, heading.Font).Width <= space ? fullTitle :
+                    TextRenderer.MeasureText(compact, heading.Font).Width <= space ? compact : "";
+            };
+            toolbar.SizeChanged += delegate { fitTitle(); };
+            actions.SizeChanged += delegate { fitTitle(); };
+            fitTitle();
+            layout.Controls.Add(toolbar, 0, 1);
 
             var pager = new PagedGridPanel("TermDepositsPager");
             var grid = pager.Grid;
@@ -73,10 +89,11 @@ namespace BudgetDesk
                 Ledger.Require(grid.CurrentRow != null, "Select a term deposit first.");
                 return Data.TermDeposits.First(d => d.Id == (string)grid.CurrentRow.Tag);
             };
-            edit.Enabled = rows.Count > 0;
+            edit.Enabled = delete.Enabled = rows.Count > 0;
             fund.Enabled = withdraw.Enabled = rows.Count > 0 && Data.Accounts.Count > 0;
             add.Click += delegate { DepositEditor(null); };
             edit.Click += delegate { ActionSafely(delegate { DepositEditor(selected()); }); };
+            delete.Click += delegate { ActionSafely(delegate { DeleteDeposit(selected(), this); }); };
             grid.CellDoubleClick += delegate(object sender, DataGridViewCellEventArgs e) {
                 if (e.RowIndex >= 0) ActionSafely(delegate { DepositEditor(selected()); });
             };
@@ -101,20 +118,96 @@ namespace BudgetDesk
             catch (OverflowException) { return 0; }
         }
 
+        private bool DeleteDeposit(TermDeposit deposit, Form owner)
+        {
+            BudgetData snapshot = Data;
+            DateTime day = DateTime.Today;
+            var preview = BudgetStore.Clone(snapshot);
+            Ledger.DeleteTermDeposit(preview, deposit.Id);
+            Ledger.Validate(preview);
+            int linked = snapshot.Entries.Count - preview.Entries.Count;
+            var before = Ledger.Balances(snapshot, day);
+            var after = Ledger.Balances(preview, day);
+            var lines = new List<string> {
+                UiText.Format("Delete “{0}” with a balance of {1}?", deposit.Name, Theme.MoneyText(before[deposit.Id], deposit.Currency)),
+                "",
+                UiText.Format("Opening balance removed: {0}", Theme.MoneyText(deposit.OpeningBalance, deposit.Currency)),
+                UiText.Format("Linked transfers removed: {0}", linked),
+                "",
+                UiText.Get("Balances today before and after deletion")
+            };
+            foreach (Account bank in snapshot.Accounts.Where(a => before[a.Id] != after[a.Id]))
+                lines.Add(bank.Name + "    " + Theme.MoneyText(before[bank.Id], bank.Currency) + " → " +
+                    Theme.MoneyText(after[bank.Id], bank.Currency));
+            lines.Add(UiText.Get("Grand total") + "    " + Theme.MoneyText(Ledger.TotalBalance(snapshot, day), snapshot.BaseCurrency)
+                + " → " + Theme.MoneyText(Ledger.TotalBalance(preview, day), preview.BaseCurrency));
+            using (var f = new Form {
+                Name = "DepositDeletionReview", Text = UiText.Get("Delete term deposit"),
+                StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, MinimizeBox = false,
+                MinimumSize = new System.Drawing.Size(530, 380), Size = new System.Drawing.Size(650, 435),
+                AutoScaleMode = AutoScaleMode.Dpi, BackColor = Theme.Surface, ForeColor = Theme.Ink,
+                Font = Theme.Font(10, false), Padding = new Padding(18) })
+            {
+                var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+                layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
+                layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+                var details = new TextBox { Name = "DepositDeletionDetails", Dock = DockStyle.Fill,
+                    ReadOnly = true, Multiline = true, ScrollBars = ScrollBars.Vertical, BackColor = Theme.Canvas,
+                    ForeColor = Theme.Ink, TabStop = false, Text = String.Join(Environment.NewLine, lines) };
+                layout.Controls.Add(details, 0, 0);
+                layout.Controls.Add(Theme.Label(UiText.Get("Use Delete to undo a mistaken record. This removes its entire transfer history. To record a real withdrawal, cancel and use Transfer out."), 10, true, Theme.Ink), 0, 1);
+                var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Margin = Padding.Empty };
+                var cancel = Theme.Button(UiText.Get("Cancel"), false); cancel.DialogResult = DialogResult.Cancel;
+                var remove = Theme.Button(UiText.Get("Delete"), false); remove.Name = "ConfirmDeleteTermDeposit";
+                remove.ForeColor = Theme.Red; remove.DialogResult = DialogResult.OK;
+                actions.Controls.Add(cancel); actions.Controls.Add(remove);
+                layout.Controls.Add(actions, 0, 2); f.Controls.Add(layout);
+                f.AcceptButton = cancel; f.CancelButton = cancel; f.Shown += delegate { cancel.Focus(); };
+                if (f.ShowDialog(owner) != DialogResult.OK) return false;
+            }
+            Ledger.Require(Object.ReferenceEquals(snapshot, Data) && DateTime.Today == day,
+                "Balances changed. Open the deposit again to review the amounts.");
+            Commit(d => Ledger.DeleteTermDeposit(d, deposit.Id));
+            return true;
+        }
+
         private void DepositEditor(TermDeposit existing)
         {
             bool creating = existing == null;
-            using (var f = new Editor(UiText.Get(creating ? "New term deposit" : "Edit term deposit"),
-                UiText.Get(creating ? "Choose a funding account to move money into this deposit. For money already held separately, choose Existing deposit balance." :
-                "You can rename the deposit or change its maturity date. Use transfers to record movements."), 42))
+            var history = creating ? new List<Entry>() : Data.Entries.Where(e => e.Kind == "Transfer" &&
+                (e.AccountId == existing.Id || e.ToAccountId == existing.Id)).ToList();
+            var incoming = history.Where(e => e.ToAccountId == existing.Id)
+                .OrderBy(e => e.Date, StringComparer.Ordinal).ThenBy(e => e.Time, StringComparer.Ordinal).ToList();
+            bool choosePosting = incoming.Count != 0;
+            using (var funding = Theme.Combo())
+            using (var debitPanel = new Panel { Dock = DockStyle.Fill })
+            using (var f = new Editor(UiText.Get(creating ? "New term deposit" : "Edit term deposit"), "", 42))
             {
+                f.Hint.Name = "DepositHint";
                 var name = Theme.Text(creating ? "" : existing.Name); name.MaxLength = 60; name.Name = "DepositName";
                 var currency = Strings(Ledger.Currencies.Where(Data.Rates.ContainsKey), creating ? Data.BaseCurrency : existing.Currency);
-                currency.Name = "DepositCurrency";
-                var funding = Theme.Combo(); funding.Name = "DepositFunding";
-                funding.Items.Add(new Pick("", UiText.Get("Existing deposit balance")));
-                foreach (Account a in Data.Accounts.OrderBy(a => a.Name, UiText.Comparer)) funding.Items.Add(AccountOption(a));
-                Icons.Choose(funding, creating && Data.Accounts.Count > 0 ? Data.Accounts[0].Id : "");
+                currency.Name = "DepositCurrency"; currency.Enabled = history.Count == 0;
+                funding.Name = "DepositFunding";
+                if (creating)
+                {
+                    funding.Items.Add(new Pick("", UiText.Get("Existing deposit balance")));
+                    foreach (Account a in Data.Accounts.OrderBy(a => a.Name, UiText.Comparer)) funding.Items.Add(AccountOption(a));
+                    Icons.Choose(funding, "");
+                }
+                else if (choosePosting)
+                {
+                    // Older budgets have no special "first transfer" marker. Show each posting explicitly.
+                    funding.Items.Add(new Pick("", UiText.Get("Opening balance") + " · " +
+                        Theme.MoneyText(existing.OpeningBalance, existing.Currency)));
+                    foreach (Entry e in incoming)
+                    {
+                        Account source = Data.Accounts.Single(a => a.Id == e.AccountId);
+                        funding.Items.Add(new Pick(e.Id, source.Name + " · " + Theme.MoneyText(e.ReceivedAmount, existing.Currency)
+                            + " · " + e.Date + " " + e.Time + " · #" + funding.Items.Count));
+                    }
+                    Icons.Choose(funding, existing.OpeningBalance == 0 ? incoming[0].Id : "");
+                }
                 var opening = DatePicker(creating ? DateTime.Today : Ledger.Day(existing.OpeningDate));
                 opening.Name = "DepositOpeningDate"; opening.MaxDate = DateTime.Today;
                 var maturity = DatePicker(creating ? DateTime.Today.AddYears(1) : Ledger.Day(existing.MaturityDate)); maturity.Name = "DepositMaturity";
@@ -122,52 +215,140 @@ namespace BudgetDesk
                 var debit = DepositMoney("DepositFundingDebit", 0);
                 var depositCode = Theme.Label("", 10, true, Theme.Muted);
                 var debitCode = Theme.Label("", 10, true, Theme.Muted);
+                var debitRow = PaymentMoment.Row(debit, debitCode, 62);
+                var noDebit = Theme.Label(UiText.Get("No debit"), 10, true, Theme.Teal);
+                debitPanel.Controls.Add(debitRow); debitPanel.Controls.Add(noDebit);
                 var icon = Icons.Picker(creating ? "Shield" : existing.Icon);
-                bool hasHistory = !creating && Data.Entries.Any(e => e.AccountId == existing.Id || e.ToAccountId == existing.Id);
-                currency.Enabled = !hasHistory;
-                amount.Enabled = !hasHistory;
+                Entry posting = null;
+                Account bank = null;
+                bool updating = false;
+                decimal originalCredit = creating ? 0 : existing.OpeningBalance;
+                decimal originalBalance = creating ? 0 : Ledger.Balance(Data, existing.Id, DateTime.Today);
+                // Balance calculations scan the ledger. Reuse the result while only the amount changes.
+                BudgetData checkedData = null;
+                DateTime checkedDate = DateTime.MinValue;
+                decimal available = 0;
+                Action preview = delegate {
+                    if (updating) return;
+                    string code = Icons.Selected(currency);
+                    f.Hint.ForeColor = Theme.Muted;
+                    if (bank == null)
+                    {
+                        f.Hint.Text = UiText.Get(creating ?
+                            "No account will be debited. This amount adds to your grand total. If it is already in a regular account, select that account below." :
+                            "Correct the opening balance here. Recorded transfers stay unchanged.");
+                    }
+                    else
+                    {
+                        DateTime date = posting == null ? opening.Value.Date : Ledger.Day(posting.Date);
+                        if (checkedDate != date || !Object.ReferenceEquals(checkedData, Data))
+                        {
+                            available = Ledger.FundingAvailable(Data, bank.Id, date, posting);
+                            checkedData = Data; checkedDate = date;
+                        }
+                        bool shortfall = debit.Value > available && (posting == null || debit.Value > posting.Amount);
+                        f.Hint.ForeColor = shortfall ? Theme.Red : Theme.Muted;
+                        f.Hint.Text = UiText.Format("Available on {0} before this transfer: {1}", date.ToString("d MMM yyyy", UiText.Culture),
+                            Theme.MoneyText(available, bank.Currency)) + Environment.NewLine +
+                            UiText.Get(shortfall ? "Insufficient funds in this account." : creating ?
+                                "Saving will transfer money from the selected account." :
+                                "Editing this transfer also changes the source account.");
+                    }
+                    if (!creating)
+                        f.Hint.Text += Environment.NewLine + UiText.Get("Balance") + "    " +
+                            Theme.MoneyText(originalBalance, existing.Currency) + " → " +
+                            Theme.MoneyText(originalBalance + (posting == null || Ledger.Day(posting.Date) <= DateTime.Today
+                                ? amount.Value - originalCredit : 0), code);
+                };
                 Action refresh = delegate {
-                    var bank = Data.Accounts.FirstOrDefault(a => a.Id == Icons.Selected(funding));
+                    if (updating) return;
+                    updating = true;
                     string code = Icons.Selected(currency);
                     depositCode.Text = code; debitCode.Text = bank == null ? "" : bank.Currency;
+                    debitRow.Visible = bank != null; noDebit.Visible = bank == null;
                     debit.Enabled = bank != null && bank.Currency != code;
-                    debit.Value = bank == null ? 0 : ConvertedEstimate(amount.Value, code, bank.Currency, debit.Maximum);
+                    // Retain the booked FX debit, including any negotiated rate, when editing.
+                    debit.Value = bank == null ? 0 : bank.Currency == code ? amount.Value : posting != null ?
+                        posting.Amount : ConvertedEstimate(amount.Value, code, bank.Currency, debit.Maximum);
+                    updating = false;
+                    preview();
                 };
                 Action chooseFunding = delegate {
-                    Account bank = Data.Accounts.FirstOrDefault(a => a.Id == Icons.Selected(funding));
-                    if (bank != null) Icons.Choose(currency, bank.Currency);
+                    if (updating) return;
+                    updating = true;
+                    checkedData = null;
+                    string id = Icons.Selected(funding);
+                    if (creating)
+                    {
+                        bank = Data.Accounts.FirstOrDefault(a => a.Id == id);
+                        if (bank != null) Icons.Choose(currency, bank.Currency);
+                    }
+                    else
+                    {
+                        posting = incoming.FirstOrDefault(e => e.Id == id);
+                        bank = posting == null ? null : Data.Accounts.Single(a => a.Id == posting.AccountId);
+                        originalCredit = posting == null ? existing.OpeningBalance : posting.ReceivedAmount;
+                        amount.Value = originalCredit;
+                    }
+                    updating = false;
                     refresh();
                 };
-                funding.SelectedIndexChanged += delegate { chooseFunding(); };
-                currency.SelectedIndexChanged += delegate { refresh(); }; amount.ValueChanged += delegate { refresh(); };
+                funding.SelectedIndexChanged += delegate {
+                    if (updating) return;
+                    if (choosePosting && (amount.Value != originalCredit || (posting != null && debit.Value != posting.Amount)) &&
+                        MessageBox.Show(f, UiText.Get("Discard the amount change and select another record?"), f.Text,
+                            MessageBoxButtons.YesNo, MessageBoxIcon.Question, ConfirmationDefault) != DialogResult.Yes)
+                    {
+                        updating = true; Icons.Choose(funding, posting == null ? "" : posting.Id); updating = false;
+                        return;
+                    }
+                    chooseFunding();
+                };
+                currency.SelectedIndexChanged += delegate { refresh(); };
+                amount.ValueChanged += delegate {
+                    if (posting != null && debit.Enabled) preview(); else refresh();
+                };
+                debit.ValueChanged += delegate { preview(); };
+                opening.ValueChanged += delegate { preview(); };
                 chooseFunding();
                 f.Field(UiText.Get("Deposit name"), name);
                 f.Field(UiText.Get("Icon"), icon);
                 var color = f.ColorField(creating ? 0 : existing.ColorIndex);
-                if (creating) f.Field(UiText.Get("Funding source"), funding);
+                if (creating || choosePosting) f.Field(UiText.Get(creating ? "Funding source" : "Record to edit"), funding);
                 f.Field(UiText.Get("Currency"), currency);
-                f.Field(UiText.Get("Opening amount"), PaymentMoment.Row(amount, depositCode, 62));
-                if (creating) f.Field(UiText.Get("Debit from account"), PaymentMoment.Row(debit, debitCode, 62));
+                f.Field(UiText.Get(choosePosting ? "Amount" : "Opening amount"), PaymentMoment.Row(amount, depositCode, 62));
+                if (creating || choosePosting) f.Field(UiText.Get("Debit from account"), debitPanel);
                 f.Field(UiText.Get("Starting date"), opening);
                 f.Field(UiText.Get("Maturity date"), maturity);
-                if (!creating && !hasHistory && existing.OpeningBalance == 0)
-                    f.ExtraButton(UiText.Get("Delete"), delegate {
-                        if (!Confirm(UiText.Get("Delete this empty term deposit?"))) return;
-                        Commit(d => d.TermDeposits.RemoveAll(t => t.Id == existing.Id));
+                if (!creating)
+                {
+                    var delete = f.AuxiliaryButton(UiText.Get("Delete"), delegate {
+                        if (DeleteDeposit(existing, f)) f.Close();
                     });
+                    delete.Name = "DeleteFromDepositEditor"; delete.ForeColor = Theme.Red;
+                }
                 f.Finish(delegate {
+                    // Commit pending typed input before reading the derived debit (including Enter to save).
+                    decimal credit = amount.Value;
+                    decimal charge = bank != null && bank.Currency == Icons.Selected(currency) ? credit : debit.Value;
                     Commit(d => {
                         TermDeposit deposit = creating ? new TermDeposit { Id = Ledger.NewId() } : d.TermDeposits.First(t => t.Id == existing.Id);
                         deposit.Name = name.Text.Trim(); deposit.Icon = Icons.Selected(icon); deposit.ColorIndex = color.Index;
                         deposit.Currency = Icons.Selected(currency); deposit.OpeningDate = Ledger.Iso(opening.Value);
                         deposit.MaturityDate = Ledger.Iso(maturity.Value);
-                        Account bank = creating ? d.Accounts.FirstOrDefault(a => a.Id == Icons.Selected(funding)) : null;
-                        deposit.OpeningBalance = bank == null ? amount.Value : 0;
                         if (creating) d.TermDeposits.Add(deposit);
-                        if (bank != null)
-                            Ledger.SaveTransfer(d, null, bank, deposit, opening.Value,
-                                opening.Value.Date == DateTime.Today ? Ledger.Clock(DateTime.Now) : null,
-                                debit.Value, amount.Value, deposit.Name, color.Index);
+                        if (bank == null) deposit.OpeningBalance = credit;
+                        else
+                        {
+                            Account source = d.Accounts.Single(a => a.Id == bank.Id);
+                            if (posting == null)
+                                Ledger.SaveTransfer(d, null, source, deposit, opening.Value,
+                                    opening.Value.Date == DateTime.Today ? Ledger.Clock(DateTime.Now) : null,
+                                    charge, credit, deposit.Name, color.Index);
+                            else
+                                Ledger.SaveTransfer(d, posting.Id, source, deposit, Ledger.Day(posting.Date), posting.Time,
+                                    charge, credit, posting.Description, posting.ColorIndex);
+                        }
                     });
                 });
                 f.ShowDialog(this);

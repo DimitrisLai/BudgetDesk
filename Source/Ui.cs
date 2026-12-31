@@ -115,6 +115,7 @@ namespace BudgetDesk
         private readonly TableLayoutPanel fields;
         private readonly FlowLayoutPanel buttons;
         internal readonly Button Save;
+        internal readonly Label Hint;
         private int row;
         private readonly int fieldHeight;
         internal Editor(string title, string hint, int rowHeight = 49)
@@ -128,8 +129,8 @@ namespace BudgetDesk
             shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
             shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-            Label info = Theme.Label(hint, 10f, false, Theme.Muted); info.TextAlign = ContentAlignment.TopLeft;
-            shell.Controls.Add(info, 0, 0);
+            Hint = Theme.Label(hint, 10f, false, Theme.Muted); Hint.TextAlign = ContentAlignment.TopLeft;
+            shell.Controls.Add(Hint, 0, 0);
             fields = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 0, Margin = new Padding(0) };
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 167));
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -265,7 +266,7 @@ namespace BudgetDesk
             UiText.Language = Data.Language; Theme.Dark = Data.Appearance == "dark";
             refreshPageLayout = null; currentPage = null;
             if (Controls.Count > 0) Controls[0].Dispose();
-            Text = "BudgetDesk 2.026.2 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
+            Text = "BudgetDesk 2.026.3 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
             BackColor = Theme.Canvas;
             Font = Theme.Font(10, false); ForeColor = Theme.Ink; AutoScaleMode = AutoScaleMode.Dpi;
             TableLayoutPanel shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(26, 8, 26, 8), Margin = new Padding(0) };
