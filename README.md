@@ -6,6 +6,8 @@ Track the money in your wallet, bank accounts and term deposits in one offline W
 
 [Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.5) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
+[**21 suites passed on Windows**](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52998162652) on 31 December 2026, including four launches of the release executable and portable recovery from a separate Windows build. [Verified hashes and test scope](VALIDATION.md)
+
 ## What changed in 2.026.5
 
 Equivalent midnight transfers now count together when checking term deposits. An older budget can grow past 32 MiB as missing categories are added. This release checks the expanded UTF-8 data against the same 40 MiB limit on load, save, export and restore. Unsupported rates are rejected before replacing a good budget. **CUSTOM DATA** stays visible when changing language or theme.

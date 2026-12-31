@@ -8,13 +8,22 @@ The tests use temporary folders and synthetic examples. The compatibility suite 
 
 [Release v2.26.5](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.5) · [ZIP checksum](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.5/SHA256SUMS.txt) · [Recovery and Store checks](UPGRADE-RECOVERY.md)
 
+[Windows release build 52998162652](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52998162652) compiled [commit 1c949fd8](https://github.com/DimitrisLai/BudgetDesk/commit/1c949fd882b4f6f8c70fc07a452f8862fab82319). All 21 suites passed. This includes 93 PatchTests checks, 75 term-deposit checks and four separate launches of the final EXE. The downloaded ZIP was checked against its published digest, internal manifest and all 128 tracked files at the release commit, accounting for the build evidence appended to the validation file.
+
+| Downloaded file | SHA-256 |
+| --- | --- |
+| BudgetDesk_v2.26.5_Windows.zip (2,134,881 bytes) | `81ce29e9b97f4d3ff2f744f1e98449069297068483259a636c8f9a335253ad0e` |
+| BudgetDesk.exe | `be5d33a5a41a165c8bd1405495e48f39f97e0f3c6083b3f312c5e882b2bb07af` |
+
+A separate Mono exercise used the public 2.026.4 and 2.026.5 executables with a synthetic budget. Declining consent left the original file unchanged. Accepting Windows protection retained a byte-identical recovery file and the next launch reopened the protected budget. Five normal launches and one cancellation produced six automatic technical reports. These checks complement the native Windows tests. They cannot establish MSIX upgrade behavior or antivirus status.
+
 Three focused C# probes reproduced the following issues against the unchanged 2.026.4 source under Mono. All three passed on the updated source. A transfer with an explicit midnight and one with no recorded time now share an instant. A reporting rate of 10⁻²⁸ is rejected before use. A 33,553,962-byte synthetic UTF-8 budget grew to 33,555,327 bytes during migration and could be saved, exported and read back.
 
 [Windows pre-merge run 52996668160](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52996668160) passed all 21 suites, including four EXE launches, before the final test and documentation updates. The independent Windows size test crossed from 33,554,038 to 33,555,381 bytes. The final package contains its own results in Support/Tests.
 
 The extended PatchTests suite checks midnight equivalence, a genuine one-second overdraft, rate and aggregate bounds, rejected restores, UTF-8 size and atomic export failures. It also checks migration with due entries, retention after 23 more saves, blocked writes, diagnostics, consent, protected snapshots and the CUSTOM DATA marker. The executable launch tests use temporary synthetic consent receipts. Separate UI tests choose the options in the real consent dialog.
 
-The portable JSON test embeds an exact 877-byte synthetic export from the first Windows build, with no user files or keys. Its SHA-256 is `2cc78e81fbe6b74ea5187f19683f5be4131bdc9bd13a0a0d20ad845481170bb9`. A later runner must verify these bytes, restore and re-protect them, verify the category link and time, add an entry and verify a new backup. Four larger fixtures also round-trip locally through protected storage, portable export and a separate folder. These standalone tests leave the real Store upgrade and installed-package recovery checks open.
+The portable JSON test embeds an exact 877-byte synthetic export from the first Windows build, with no user files or keys. Its SHA-256 is `2cc78e81fbe6b74ea5187f19683f5be4131bdc9bd13a0a0d20ad845481170bb9`. [A second Windows runner](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52997815974) and the release build verified the bytes, restored and re-protected the data, checked the category link and time, added an entry and verified a new backup. Four larger fixtures also round-trip locally through protected storage, portable export and a separate folder. These standalone tests leave the real Store upgrade and installed-package recovery checks open.
 
 ## Windows package for 2.026.4
 
