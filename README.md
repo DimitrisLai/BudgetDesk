@@ -6,6 +6,8 @@ Track the money in your wallet, bank accounts and term deposits in one offline W
 
 [Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.3) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
+[**21 suites passed on Windows**](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52935600705) on 31 December 2026, including 75 term deposit checks and four launches of the packaged application. [Download verification and SHA-256](VALIDATION.md)
+
 ## What's new in Term deposits
 
 - **New deposit** starts with **Existing deposit balance**. Use it for money already held separately. If that money is in a regular account, select that account to avoid counting it twice. The form shows its available balance on the starting date.

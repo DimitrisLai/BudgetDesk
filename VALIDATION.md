@@ -10,6 +10,14 @@ The tests use temporary folders and synthetic examples. The compatibility suite 
 
 The deposit suite covers independent balances, insufficient funds, dated account availability, correction of individual transfers, foreign currency debits, cancellation, deletion, backups and reopening. The Windows ZIP contains the results in `Support/Tests/Windows-CI-TermDepositTests.txt` and the build summary in `Support/Tests/Windows-CI-summary.txt`.
 
+[Windows build 52935600705](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52935600705) compiled [commit 0ba8fa2a](https://github.com/DimitrisLai/BudgetDesk/commit/0ba8fa2a06e17068f3e7050321f3ffa1febeff65) on 31 December 2026. All 21 suites succeeded with 633 PASS lines, including 75 term deposit checks and four startup scenarios. The public ZIP matched the checked build byte for byte. Its 150 files include the manifest and 149 verified entries.
+
+**BudgetDesk_v2.26.3_Windows.zip** · 2,092,937 bytes · SHA-256
+
+```text
+41bd01b9d91be4234a2d584025f79ec8672920487b1fd270c71564a51b5c5420
+```
+
 ## Previous Windows build on 25 December 2026
 
 [Release v2.26.2](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.2) was built from [commit c582fdc9](https://github.com/DimitrisLai/BudgetDesk/commit/c582fdc926a0d2e48670c4be8aaf83b1e269ec23). [GitHub Actions run 51789701257](https://github.com/DimitrisLai/BudgetDesk/actions/runs/51789701257) completed all 21 suites with 595 PASS lines. All 21 test programs exited successfully.
