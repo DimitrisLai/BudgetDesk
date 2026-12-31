@@ -132,6 +132,243 @@ internal static class PatchTests
             Check(sum==report.Amount(item) && Ledger.YearTotal(d,2026,"Expense")==CsvTotal(BudgetStore.YearCsv(d,2026),"Expense"), "split reconciles in reporting cents at quote "+quote);
         }
     }
+    static BudgetData OneAccount()
+    {
+        var d = BudgetData.Empty();
+        d.Accounts.Add(new Account { Id="a", Name="Synthetic account", Icon="Bank", Currency="CZK", OpeningBalance=500, OpeningDate="2025-01-01" });
+        return d;
+    }
+
+    static void MomentsAndRates()
+    {
+        var d = OneAccount();
+        d.TermDeposits.Add(new TermDeposit { Id="t", Name="Test", Icon="Bank", Currency="CZK", OpeningDate="2025-01-01", MaturityDate="2027-01-01" });
+        var debit = new Entry { Id="01", Kind="Transfer", AccountId="t", ToAccountId="a", Amount=5, ReceivedAmount=5,
+            RateToCzk=1, Date="2026-03-01", Description="Out" };
+        var credit = new Entry { Id="02", Kind="Transfer", AccountId="a", ToAccountId="t", Amount=5, ReceivedAmount=5,
+            RateToCzk=1, Date="2026-03-01", Description="In" };
+        d.Entries.Add(debit);
+        d.Entries.Add(credit);
+        foreach (string t in new string[] { null, "", "00:00:00", "12:45:00" })
+        {
+            debit.Time=t; credit.Time=t=="12:45:00" ? t : "00:00:00";
+            Ledger.Validate(d); d.Entries.Reverse(); Ledger.Validate(d);
+            Check(debit.Time==t,"simultaneous term transfers use a single instant and preserve time " + (t ?? "null"));
+        }
+        debit.Time=null; credit.Time="00:00:01";
+        Denied(()=>Ledger.Validate(d),"a genuinely earlier withdrawal is still rejected");
+        d=OneAccount();
+        var store=new BudgetStore(Path.Combine(root,"rates"));
+        store.Save(d);
+        byte[] before=File.ReadAllBytes(store.FilePath);
+        d.BaseCurrency="EUR";
+        foreach (decimal bad in new[]{0.0000000000000000000000000001m, 0.0000009m, 1.2345678m, 1000001m})
+        {
+            d.Rates["EUR"]=bad;
+            string path=Path.Combine(root,"invalid-rate.json");
+            File.WriteAllText(path,BudgetStore.Serialize(d));
+            Denied(()=>store.Save(BudgetStore.ReadBackup(path)), "invalid import rejected before replacement " + bad);
+        }
+        Check(File.ReadAllBytes(store.FilePath).SequenceEqual(before),"failed restore leaves original bytes intact");
+        d.Rates["EUR"]=0.000001m;
+        Ledger.Validate(d);
+        Check(Ledger.TotalBalance(d,new DateTime(2026,1,1))==500000000m,"minimum supported rate reports safely");
+        Denied(()=>Ledger.ToBase(d,Decimal.MaxValue,"CZK"),"unsafe direct conversion has a controlled error");
+        d.Rates["USD"]=1000000m;
+        d.Accounts[0].Currency="USD";
+        for(int i=0;i<40000;i++)
+            d.Entries.Add(new Entry {Id="i"+i,Kind="Income",AccountId="a",Amount=999999999999m,RateToCzk=1000000m,Date="2026-01-01",Description="Large"});
+        Denied(()=>Ledger.Validate(d),"cumulative converted amounts cannot overflow an overview");
+        d.BaseCurrency="CZK";
+        Ledger.Validate(d);
+    }
+
+    static void Expansion()
+    {
+        const int oldLimit=32*1024*1024;
+        foreach(int delta in new[]{-1,0}) BudgetStore.CheckLength(BudgetStore.LimitBytes+delta);
+        Denied(()=>BudgetStore.CheckLength(BudgetStore.LimitBytes+1L),"UTF-8 boundary permits 40 MiB exactly, rejects one more byte");
+        var d=OneAccount();
+        d.Categories.RemoveRange(8,d.Categories.Count-8);
+        d.ExtendedCategoriesAdded=false;
+        var encoding=new System.Text.UTF8Encoding(false);
+        string title=new string('č',300);
+        Func<int,Entry> expense = i => new Entry {Id=i.ToString("D6",CultureInfo.InvariantCulture), Kind="Expense", Amount=1,
+            AccountId="a", CategoryId=d.Categories[0].Id, Description=title, Date="2025-04-04", RateToCzk=1};
+        int cost=encoding.GetByteCount(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(expense(0)))+1;
+        int n=(oldLimit-encoding.GetByteCount(BudgetStore.Serialize(d))+1)/cost;
+        for(int i=0;i<n;i++) d.Entries.Add(expense(i));
+        var store=new BudgetStore(Path.Combine(root,"expansion"));
+        Directory.CreateDirectory(store.Folder);
+        File.WriteAllText(store.FilePath,BudgetStore.Serialize(d),encoding);
+        long oldSize=new FileInfo(store.FilePath).Length;
+        var migrated=store.Load();
+        store.Save(migrated);
+        long newSize=new FileInfo(store.FilePath).Length;
+        Check(oldSize<=oldLimit && newSize>oldLimit && newSize<=BudgetStore.LimitBytes,"UTF-8 migration across 32 MiB: "+oldSize+" to "+newSize);
+        string output=Path.Combine(root,"expanded.json");
+        BudgetStore.ExportBackup(migrated,output);
+        var restored=BudgetStore.ReadBackup(output);
+        Check(restored.Entries.Count==n && restored.Entries.Last().Description==title && restored.Categories.Count==migrated.Categories.Count,
+            "expanded export can be reopened without losing multibyte descriptions or categories");
+        long length=new FileInfo(output).Length;
+        using(var tooBig=File.Create(Path.Combine(root,"oversize.json"))) tooBig.SetLength(BudgetStore.LimitBytes+1L);
+        Denied(()=>BudgetStore.ReadBackup(Path.Combine(root,"oversize.json")),"oversized plain input has no protection overhead allowance");
+        for(int i=n;i<n+n/3;i++) d.Entries.Add(expense(i));
+        Denied(()=>BudgetStore.ExportBackup(d,output),"oversize export rejected");
+        Denied(()=>store.Save(d),"oversize save rejected");
+        Check(new FileInfo(output).Length==length && new FileInfo(store.FilePath).Length==newSize,"oversize writes leave existing files intact");
+    }
+
+    static void Migration()
+    {
+        var store=new BudgetStore(Path.Combine(root,"migrate"));
+        Directory.CreateDirectory(store.Folder);
+        var legacy=OneAccount();
+        while(legacy.Categories.Count<20) legacy.Categories.Add(new Category {Id=Ledger.NewId(),Name="Custom "+legacy.Categories.Count,Icon="Car"});
+        legacy.Categories[8].Name="My custom label";
+        legacy.Categories[8].DefaultNameKey=null;
+        legacy.ExtendedCategoriesAdded=false;
+        legacy.PlannedExpenses.Add(new PlannedExpense {Id="p", AccountId="a",Description="Due",CategoryId=legacy.Categories[0].Id,
+            DueDate="2026-01-01",DueTime="01:00:00",AutoRecord=true,Amount=25});
+        File.WriteAllText(store.FilePath,BudgetStore.Serialize(legacy));
+        byte[] original=File.ReadAllBytes(store.FilePath);
+        Check(!PrivacyConsent.Authorize(store,locked=>null) && !PrivacyConsent.Previous(store.Folder).HasValue &&
+            File.ReadAllBytes(store.FilePath).SequenceEqual(original),"exit before consent never opens, migrates or posts");
+        string path=Path.Combine(root,"before.json");
+        store.ExportOriginal(path);
+        Check(File.ReadAllBytes(path).SequenceEqual(original),"portable copy before consent preserves legacy JSON");
+        Check(PrivacyConsent.Authorize(store,locked=>false),"explicit readable JSON choice");
+        var changed=store.Load();
+        Check(changed.Categories.Count>20 && Ledger.PostDue(changed,new DateTime(2026,1,2))==1,"first due entry included with legacy category expansion");
+        string recovery=Path.Combine(store.Folder,"Recovery");
+        File.WriteAllText(recovery,"blocked");
+        bool blocked=false;
+        try { store.Save(changed); } catch(IOException) { blocked=true; }
+        Check(blocked && original.SequenceEqual(File.ReadAllBytes(store.FilePath)),"blocked recovery copy prevents live replacement");
+        File.Delete(recovery);
+        store.Save(changed);
+        string pinned=Directory.GetFiles(recovery,"pre-update-*.json").Single();
+        Denied(()=>BudgetStore.ExportBackup(changed,pinned),"export cannot overwrite pinned copy");
+        for(int i=0;i<23;i++){changed.Accounts[0].OpeningBalance++;store.Save(changed);}
+        var next=new BudgetStore(store.Folder);
+        var reopened=next.Load();
+        string later=Path.Combine(root,"after.json");
+        BudgetStore.ExportBackup(reopened,later);
+        Check(Directory.GetFiles(Path.Combine(store.Folder,"Backups")).Length==20 &&
+            original.SequenceEqual(File.ReadAllBytes(pinned)),"original bytes survive 23 further saves and restart outside rotation");
+        Check(BudgetStore.ReadBackup(later).Entries.Single().PlanId=="p" && BudgetStore.ReadBackup(pinned).Entries.Count==0,
+            "keep post-upgrade activity separately from the pre-migration file");
+    }
+
+    static void Protection()
+    {
+        var store=new BudgetStore(Path.Combine(root,"protected"));
+        var d=OneAccount();
+        d.Categories.RemoveRange(1,d.Categories.Count-1);
+        d.Categories[0].Id="groceries";
+        d.Entries.Add(new Entry {Id="e",Date="2026-10-10",Time="09:10:11",AccountId="a",Kind="Expense",CategoryId="groceries",
+            Amount=12.34m,RateToCzk=1,Description="Synthetic receipt"});
+        store.Save(d);
+        var original=File.ReadAllBytes(store.FilePath);
+        Check(PrivacyConsent.Authorize(store,locked=>true) && store.ProtectWrites,"Windows protection is an explicit choice");
+        var data=store.Load();
+        Check(store.NeedsProtection,"existing plain live data needs a protected write");
+        store.Save(data);
+        Check(ProfileProtection.HasMarker(store.FilePath) && !System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(store.FilePath)).Contains("Synthetic receipt"),
+            "new live data is protected");
+        Check(File.ReadAllBytes(Directory.GetFiles(Path.Combine(store.Folder,"Recovery")).Single()).SequenceEqual(original),
+            "conversion retains the original exactly as stored");
+        var reopen=new BudgetStore(store.Folder);
+        Check(PrivacyConsent.Authorize(reopen,locked=>{throw new Exception("unexpected prompt");}) &&
+            reopen.Load().Entries.Single().Amount==12.34m,"same profile reopens protected records");
+        reopen.Save(data);
+        string snapshot=Directory.GetFiles(Path.Combine(store.Folder,"Backups")).Single(ProfileProtection.HasMarker);
+        Check(BudgetStore.ReadBackup(snapshot).Entries.Single().Description=="Synthetic receipt","protected rolling snapshot restores");
+        byte[] bytes=File.ReadAllBytes(snapshot); bytes[bytes.Length-1]^=1; File.WriteAllBytes(snapshot,bytes);
+        Denied(()=>BudgetStore.ReadBackup(snapshot),"altered protected snapshot is rejected");
+        var portable=Path.Combine(root,"portable.json");
+        BudgetStore.ExportBackup(reopen.Load(),portable);
+        var fresh=new BudgetStore(Path.Combine(root,"fresh"));
+        Directory.CreateDirectory(fresh.Folder);
+        Check(!PrivacyConsent.Previous(fresh.Folder).HasValue && PrivacyConsent.Authorize(fresh,locked=>false),"new folder requests consent independently");
+        fresh.Save(BudgetStore.ReadBackup(portable));
+        Check(!ProfileProtection.HasMarker(fresh.FilePath) && fresh.Load().Entries.Single().Amount==12.34m,"portable export restores into a separate plain profile");
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true")
+            Console.WriteLine("Synthetic portable recovery sample: "+File.ReadAllText(portable));
+        File.Delete(PrivacyConsent.ReceiptPath(store.Folder));
+        Check(!PrivacyConsent.Authorize(new BudgetStore(store.Folder),locked=>false) && ProfileProtection.HasMarker(store.FilePath),
+            "withdrawal and a later JSON choice cannot downgrade a protected file");
+        File.WriteAllText(PrivacyConsent.ReceiptPath(store.Folder),"invalid");
+        Check(!PrivacyConsent.Previous(store.Folder).HasValue,"invalid consent receipt requires a new decision");
+    }
+
+    static void PrivacyUi()
+    {
+        UiText.Language="en";
+        var store=new BudgetStore(Path.Combine(root,"choice"));
+        Directory.CreateDirectory(store.Folder);
+        foreach(string action in new[]{"Decline","ConsentJson","ConsentWindows"})
+        using(var timer=new Timer { Interval=125 })
+        {
+            Exception error=null;
+            timer.Tick+=delegate {
+                timer.Stop();
+                var dialog=Application.OpenForms["PrivacyConsent"];
+                try
+                {
+                    if(dialog==null) throw new Exception("Consent dialog missing");
+                    var combo=(ComboBox)dialog.Controls.Find("ConsentLanguage",true).Single();
+                    var notice=(TextBox)dialog.Controls.Find("PrivacyNotice",true).Single();
+                    string first=notice.Text;
+                    combo.SelectedIndex=1; string greek=notice.Text;
+                    combo.SelectedIndex=2;
+                    Check(first!=greek && greek!=notice.Text && first!=notice.Text,"consent notice switches languages for "+action);
+                    ((Button)dialog.Controls.Find(action,true).Single()).PerformClick();
+                }
+                catch(Exception ex){ error=ex; if(dialog!=null) dialog.Close(); }
+            };
+            timer.Start();
+            bool? answer=PrivacyConsent.Ask(store,action=="ConsentWindows");
+            if(error!=null) throw error;
+            Check((action=="Decline" ? !answer.HasValue : answer==(action=="ConsentWindows")) &&
+                UiText.Language=="en","explicit consent action "+action);
+        }
+        using(var form=new MainForm(store,OneAccount(),false,true))
+        {
+            form.Commit(d=>d.Appearance="dark");
+            Check(form.Text.Contains("CUSTOM DATA"),"custom title after appearance change");
+            form.Commit(d=>d.Language="cs");
+            Check(form.Text.Contains("CUSTOM DATA"),"custom title after language change");
+            form.Commit(d=>{d.Language="en";d.Appearance="light";});
+            Check(form.Text.Contains("CUSTOM DATA"),"custom title on second rebuild");
+        }
+    }
+
+    static void PrivacyLogs()
+    {
+        string dir=Path.Combine(root,"log-test");
+        Directory.CreateDirectory(dir);
+        string current=Path.Combine(dir,"startup-20261231-000000-0000000-1.txt");
+        StartupDiagnostics.Initialize(new[]{"--startup-log="+current});
+        var error=Console.Error;
+        try
+        {
+            Console.SetError(TextWriter.Null);
+            StartupDiagnostics.Fail(new InvalidOperationException("private-synthetic-path-987"),false);
+        }
+        finally { Console.SetError(error); }
+        var text=File.ReadAllText(current);
+        Check(text.Contains("InvalidOperationException") && !text.Contains("private-synthetic-path-987"),"diagnostics omit raw exception text");
+        for(int i=0;i<26;i++)
+            File.WriteAllText(Path.Combine(dir,"startup-20260101-000000-"+i.ToString("D7")+"-1.txt"),"BudgetDesk 2.026.5 Final startup report");
+        string unrelated=Path.Combine(dir,"startup-20251231-000000-0000000-1.txt");
+        File.WriteAllText(unrelated,"keep");
+        StartupDiagnostics.TrimLogs(dir,current);
+        Check(Directory.GetFiles(dir).Length==21 && File.ReadAllText(unrelated)=="keep" && File.Exists(current),
+            "log rotation retains 20 application reports and unrelated files");
+    }
+
     static void Logs()
     {
         string path=Path.Combine(root,"budget.json");
@@ -152,7 +389,7 @@ internal static class PatchTests
     {
         samples=args[0]; root=Path.Combine(Path.GetTempPath(),"budget-patch-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
-        try { Storage(); Retention(); Plans(); Rounding(); Logs(); Console.WriteLine(checks+" patch checks passed."); return 0; }
+        try { Storage(); Retention(); Plans(); Rounding(); MomentsAndRates(); Migration(); Protection(); PrivacyUi(); PrivacyLogs(); Expansion(); Logs(); Console.WriteLine(checks+" patch checks passed."); return 0; }
         catch(Exception ex){ Console.Error.WriteLine("FAIL "+ex);return 1; }
         finally {Directory.Delete(root,true);}
     }

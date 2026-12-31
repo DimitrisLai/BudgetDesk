@@ -6,12 +6,12 @@ if not exist "%BUDGET_COMPILER%" set "BUDGET_COMPILER=%SystemRoot%\Microsoft.NET
 if not exist "%BUDGET_COMPILER%" goto compiler_missing
 if not exist "Source\StartupDiagnostics.cs" goto source_missing
 echo Building Budget Desk with the Microsoft Windows C# compiler...
-"%BUDGET_COMPILER%" /nologo /target:winexe /platform:anycpu /optimize+ /langversion:5 /codepage:65001 /win32manifest:Source\app.manifest /win32icon:Source\BudgetDesk.ico /out:BudgetDesk.rebuilt.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll Source\*.cs
+"%BUDGET_COMPILER%" /nologo /target:winexe /platform:anycpu /optimize+ /langversion:5 /codepage:65001 /win32manifest:Source\app.manifest /win32icon:Source\BudgetDesk.ico /out:BudgetDesk.rebuilt.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll Source\*.cs
 if errorlevel 1 goto build_failed
 if exist "BudgetDesk.exe.config" (copy /y "BudgetDesk.exe.config" "BudgetDesk.rebuilt.exe.config" >nul) else (copy /y "..\BudgetDesk.exe.config" "BudgetDesk.rebuilt.exe.config" >nul)
 if errorlevel 1 goto build_failed
 if errorlevel 1 goto build_failed
-echo BudgetDesk 2.026.4 Final built in Support as BudgetDesk.rebuilt.exe.
+echo BudgetDesk 2.026.5 Final built in Support as BudgetDesk.rebuilt.exe.
 echo The packaged executable was left unchanged.
 if /i not "%~1"=="/quiet" pause
 exit /b 0

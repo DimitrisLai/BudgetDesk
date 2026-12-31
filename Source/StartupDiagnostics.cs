@@ -17,6 +17,7 @@ namespace BudgetDesk
 
         internal static void Initialize(string[] args)
         {
+            logPath = null;
             string requested = null;
             foreach (string arg in args)
             {
@@ -38,18 +39,49 @@ namespace BudgetDesk
                     Directory.CreateDirectory(Path.GetDirectoryName(full));
                     // Never overwrite an existing file passed as a startup log.
                     using (var output = new StreamWriter(new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.Read), new UTF8Encoding(false)))
-                        output.Write("BudgetDesk 2.026.4 Final startup report\r\n" +
+                        output.Write("BudgetDesk 2.026.5 Final startup report\r\n" +
                         "UTC: " + DateTime.UtcNow.ToString("o") + "\r\n" +
                         "OS: " + Environment.OSVersion + "\r\n" +
                         "CLR: " + Environment.Version + "\r\n" +
                         "Process: " + (IntPtr.Size == 8 ? "64-bit" : "32-bit") + "\r\n" +
                         "Budget data and account balances are not included.\r\n");
                     logPath = full;
+                    if (candidate == candidates[1]) TrimLogs(defaultFolder, full);
                     break;
                 }
                 catch (Exception) { /* A read-only program folder must not prevent startup. */ }
             }
             Stage("Enter application");
+        }
+
+        // A custom log path and the shared temporary directory are never swept.
+        internal static void TrimLogs(string folder, string current)
+        {
+            try
+            {
+                var files = new DirectoryInfo(folder).GetFiles("startup-*.txt");
+                Array.Sort(files, (a, b) => StringComparer.Ordinal.Compare(b.Name, a.Name));
+                int keep = 19;
+                foreach (var file in files)
+                {
+                    if (String.Equals(current, file.FullName, StringComparison.OrdinalIgnoreCase) ||
+                        !System.Text.RegularExpressions.Regex.IsMatch(file.Name, @"^startup-[0-9]{8}-[0-9]{6}-[0-9]{7}-[0-9]+\.txt$")) continue;
+                    try
+                    {
+                        if ((file.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                        using (var reader = file.OpenText())
+                        {
+                            var prefix = new char[64];
+                            string first = new string(prefix, 0, reader.ReadBlock(prefix, 0, prefix.Length));
+                            if (!first.StartsWith("BudgetDesk ", StringComparison.Ordinal) || !first.Contains(" Final startup report")) continue;
+                        }
+                        if (--keep < 0) file.Delete();
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+            catch (Exception) { /* Log retention must never prevent startup. */ }
         }
 
         internal static bool Reserved(string part)
@@ -78,7 +110,8 @@ namespace BudgetDesk
 
         internal static void Fail(Exception error, bool showDialog)
         {
-            string details = "FAILED during: " + stage + "\r\n" + error;
+            // Do not persist exception messages, stack traces, inner exceptions or paths.
+            string details = "FAILED during: " + stage + "\r\n" + error.GetType().Name + " (0x" + error.HResult.ToString("X8") + ")";
             Write(details);
             try { Console.Error.WriteLine(details); } catch (Exception) { }
             if (!showDialog) return;
