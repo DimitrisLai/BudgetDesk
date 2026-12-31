@@ -6,6 +6,8 @@ Track the money in your wallet, bank accounts and term deposits in one offline W
 
 [Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.4) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
+[**21 suites passed on Windows**](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52975906492) on 31 December 2026, including category migration, inline editing, a purchase split across 100 categories and four launches of the packaged application. [Download verification and SHA-256](VALIDATION.md)
+
 ## Expense categories
 
 - In **Daily expenses → + Expense**, click **+** beside **Expense category**. Enter a name, choose one of **36 icons** and optionally set a monthly budget. Save to select it immediately. The payee, amount and other fields stay filled in. The new category is saved separately, even if you later cancel the expense.

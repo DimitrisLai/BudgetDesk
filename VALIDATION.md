@@ -10,6 +10,16 @@ The tests use temporary folders and synthetic examples. The compatibility suite 
 
 The Windows workflow publishes only after all 21 suites and package checks pass. Look in `Support/Tests` for the results for this build. OrderCategoryTests covers migration, icon selection, cancelling or committing a category from an expense and the 100-category limit. GoalSplitTests covers allocations across five tabs. ScrollFreeTests checks the category manager and monthly overview at the limit. The older evidence below applies to its named version.
 
+[Windows build 52975906492](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52975906492) compiled [commit 622c7eea](https://github.com/DimitrisLai/BudgetDesk/commit/622c7eea969b5b55580be02eacd26733ac7f6c3a) on 31 December 2026. All 21 suites succeeded with 645 PASS lines. The public ZIP matched the checked Windows artifact byte for byte. Its 150 files include the manifest and 149 verified entries.
+
+A separate upgrade check under Mono used the published 2.026.3 and 2.026.4 executables with synthetic data. A custom Gas category kept its ID, icon and budget. Only the 11 missing starters were added. All earlier records matched after saving and reopening. The backup matched the original file byte for byte.
+
+**BudgetDesk_v2.26.4_Windows.zip** · 2,101,598 bytes · SHA-256
+
+```text
+e4e1a8411a3bdc2c7c85278a7b81a2792984e4bbed7ef74ca9f46d8aed91db09
+```
+
 ## Windows package for 2.026.3
 
 [Release v2.26.3](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.3) · [ZIP checksum](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.3/SHA256SUMS.txt)
