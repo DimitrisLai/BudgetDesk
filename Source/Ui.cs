@@ -90,7 +90,10 @@ namespace BudgetDesk
             { "Bag", "▤" }, { "Bolt", "ϟ" }, { "Music", "♫" }, { "Phone", "▯" },
             { "Travel", "✈" }, { "Gift", "✦" }, { "Education", "▧" }, { "Heart", "♥" },
             { "Star", "★" }, { "Work", "▣" }, { "Sport", "●" }, { "Pets", "♣" },
-            { "Internet", "◎" }, { "Food", "◒" }, { "Coins", "◉" }, { "Other", "◇" }
+            { "Internet", "◎" }, { "Food", "◒" }, { "Coins", "◉" }, { "Other", "◇" },
+            { "Charity", "♡" }, { "Fuel", "⛽" }, { "Repairs", "🔧" }, { "Parking", "🅿" },
+            { "Shirt", "👕" }, { "Books", "📚" }, { "Holiday", "☀" }, { "Present", "🎁" },
+            { "Football", "⚽" }, { "Paw", "🐾" }, { "Wi-Fi", "📶" }, { "Delivery", "🚚" }
         };
         internal static string Glyph(string key) { return key != null && All.ContainsKey(key) ? All[key] : "◇"; }
         internal static string Named(string name, string key) { return name + "   " + Glyph(key); }
@@ -266,7 +269,7 @@ namespace BudgetDesk
             UiText.Language = Data.Language; Theme.Dark = Data.Appearance == "dark";
             refreshPageLayout = null; currentPage = null;
             if (Controls.Count > 0) Controls[0].Dispose();
-            Text = "BudgetDesk 2.026.3 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
+            Text = "BudgetDesk 2.026.4 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
             BackColor = Theme.Canvas;
             Font = Theme.Font(10, false); ForeColor = Theme.Ink; AutoScaleMode = AutoScaleMode.Dpi;
             TableLayoutPanel shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(26, 8, 26, 8), Margin = new Padding(0) };
@@ -649,9 +652,16 @@ namespace BudgetDesk
         }
         private ComboBox CategoryChoices(string selected, bool includeAll)
         {
-            ComboBox c = Theme.Combo(); if (includeAll) c.Items.Add(new Pick("", UiText.Get("All categories")));
+            ComboBox c = Theme.Combo();
+            FillCategoryChoices(c, selected, includeAll);
+            return c;
+        }
+        private void FillCategoryChoices(ComboBox c, string selected, bool includeAll)
+        {
+            c.Items.Clear();
+            if (includeAll) c.Items.Add(new Pick("", UiText.Get("All categories")));
             foreach (Category cat in Data.Categories.OrderBy(x => x.DisplayName, UiText.Comparer)) c.Items.Add(new Pick(cat.Id, Icons.Named(cat.DisplayName, cat.Icon)));
-            Icons.Choose(c, !includeAll && String.IsNullOrEmpty(selected) && Data.Categories.Count > 0 ? Data.Categories[0].Id : selected); return c;
+            Icons.Choose(c, !includeAll && String.IsNullOrEmpty(selected) && Data.Categories.Count > 0 ? Data.Categories[0].Id : selected);
         }
         private ComboBox Strings(IEnumerable<string> values, string selected)
         {
@@ -717,8 +727,8 @@ namespace BudgetDesk
             };
             history.Click += delegate { showPlans = false; allHistory = true; entriesPageIndex = 0; ShowPage(1); };
             templates.Click += delegate { Templates(); }; payees.Click += delegate { Payees(); }; t.Controls.Add(views, 0, 2);
-            Button cats = Theme.Button(UiText.Get("Categories  ") + Data.Categories.Count + "/20", false); cats.Click += delegate { Categories(); };
-            Button addCategory = Theme.Button(UiText.Get("+ Category"), true); addCategory.AccessibleName = UiText.Get("Add expense category"); addCategory.Enabled = Data.Categories.Count < 20;
+            Button cats = Theme.Button(UiText.Get("Categories  ") + Data.Categories.Count + "/" + Ledger.CategoryLimit, false); cats.Click += delegate { Categories(); };
+            Button addCategory = Theme.Button(UiText.Get("+ Category"), true); addCategory.AccessibleName = UiText.Get("Add expense category"); addCategory.Enabled = Data.Categories.Count < Ledger.CategoryLimit;
             addCategory.Click += delegate { CategoryEditor(null, this); };
             Button edit = Theme.Button(UiText.Get("Edit selected"), false), delete = Theme.Button(UiText.Get("Delete"), false); delete.ForeColor = Theme.Red;
             Button csv = Theme.Button(showPlans ? UiText.Get("Export plans CSV") : allHistory ? UiText.Get("Export results CSV") : UiText.Get("Export month CSV"), false); csv.Click += delegate { ExportCsv(); };
@@ -998,26 +1008,40 @@ namespace BudgetDesk
         {
             Ledger.Require(Data.Categories.Count >= 2, UiText.Get("Add at least two expense categories before splitting a purchase."));
             List<ExpenseSplit> result = null;
-            int rowCount = (Data.Categories.Count + 1) / 2;
-            using (Form f = new Form { Text = UiText.Get("Split purchase"), Name = "PurchaseSplitEditor", Width = 860, Height = 238 + rowCount * 40, StartPosition = FormStartPosition.CenterParent,
+            const int perPage = 20;
+            int rowCount = (Math.Min(Data.Categories.Count, perPage) + 1) / 2;
+            bool paged = Data.Categories.Count > perPage;
+            using (Form f = new Form { Text = UiText.Get("Split purchase"), Name = "PurchaseSplitEditor", Width = 860, Height = 238 + rowCount * 40 + (paged ? 30 : 0), StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ForeColor = Theme.Ink, BackColor = Theme.Surface, Font = Theme.Font(10, false), Padding = new Padding(20, 14, 20, 14) })
             {
                 TableLayoutPanel shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = new Padding(0) };
                 shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 64)); shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 40)); shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
                 shell.Controls.Add(Theme.Label(UiText.Get("Divide this purchase between two or more categories. Amounts are in ") + currency + UiText.Get(". Leave unused categories at zero. The assigned amounts must equal the purchase total."), 10, false, Theme.Muted), 0, 0);
-                TableLayoutPanel fields = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = rowCount, Margin = new Padding(0) };
-                fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30)); fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20)); fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30)); fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
-                for (int row = 0; row < rowCount; row++) fields.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rowCount));
                 Dictionary<string, NumericUpDown> amounts = new Dictionary<string, NumericUpDown>();
                 var orderedCategories = Data.Categories.OrderBy(c => c.DisplayName, UiText.Comparer).ToList();
-                for (int i = 0; i < orderedCategories.Count; i++)
+                TabControl pages = paged ? new TabControl { Name = "SplitPages", Dock = DockStyle.Fill, Margin = Padding.Empty } : null;
+                if (paged) shell.Controls.Add(pages, 0, 1);
+                for (int start = 0; start < orderedCategories.Count; start += perPage)
                 {
-                    Category category = orderedCategories[i]; ExpenseSplit old = initial.FirstOrDefault(p => p.CategoryId == category.Id);
-                    Label label = Theme.Label(Icons.Named(category.DisplayName, category.Icon), 9.5f, true, Theme.Ink); label.AutoEllipsis = true;
-                    NumericUpDown amount = Theme.Money(old == null ? 0 : old.Amount); amount.Minimum = 0; amount.Name = "SplitAmount-" + category.Id; amount.Margin = new Padding(3, 6, 14, 6); amount.Font = Theme.Font(10, false);
-                    fields.Controls.Add(label, i % 2 * 2, i / 2); fields.Controls.Add(amount, i % 2 * 2 + 1, i / 2); amounts.Add(category.Id, amount);
+                    int end = Math.Min(start + perPage, orderedCategories.Count);
+                    TableLayoutPanel fields = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = rowCount, Margin = new Padding(0) };
+                    fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30)); fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20)); fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30)); fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
+                    for (int row = 0; row < rowCount; row++) fields.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rowCount));
+                    for (int i = start; i < end; i++)
+                    {
+                        Category category = orderedCategories[i]; ExpenseSplit old = initial.FirstOrDefault(p => p.CategoryId == category.Id);
+                        Label label = Theme.Label(Icons.Named(category.DisplayName, category.Icon), 9.5f, true, Theme.Ink); label.AutoEllipsis = true; label.UseMnemonic = false;
+                        NumericUpDown amount = Theme.Money(old == null ? 0 : old.Amount); amount.Minimum = 0; amount.Name = "SplitAmount-" + category.Id; amount.Margin = new Padding(3, 6, 14, 6); amount.Font = Theme.Font(10, false);
+                        fields.Controls.Add(label, i % 2 * 2, (i - start) / 2); fields.Controls.Add(amount, i % 2 * 2 + 1, (i - start) / 2); amounts.Add(category.Id, amount);
+                    }
+                    if (paged)
+                    {
+                        TabPage page = new TabPage((start + 1) + "–" + end) { BackColor = Theme.Surface };
+                        page.Controls.Add(fields);
+                        pages.TabPages.Add(page);
+                    }
+                    else shell.Controls.Add(fields, 0, 1);
                 }
-                shell.Controls.Add(fields, 0, 1);
                 Label summary = Theme.Label("", 11, true, Theme.Ink); summary.Name = "SplitRemainder"; shell.Controls.Add(summary, 0, 2);
                 Action update = delegate { decimal assigned = amounts.Values.Sum(a => a.Value); summary.Text = UiText.Get("Purchase: ") + Theme.MoneyText(total, currency) + UiText.Get("    ·    Assigned: ") + Theme.MoneyText(assigned, currency) + UiText.Get("    ·    Left: ") + Theme.MoneyText(total - assigned, currency); summary.ForeColor = assigned == total ? Theme.Teal : Theme.Red; };
                 foreach (NumericUpDown amount in amounts.Values) amount.ValueChanged += delegate { update(); }; update();
@@ -1157,6 +1181,13 @@ namespace BudgetDesk
                 ComboBox payee = PayeeBox(seed == null ? "" : seed.Payee); payee.Name = "EntryPayee";
                 ComboBox account = AccountChoices(seed == null ? accountFilter : seed.AccountId, false);
                 ComboBox category = CategoryChoices(seed == null ? categoryFilter : seed.CategoryId, false);
+                category.Name = "EntryCategory";
+                Button addCategory = Theme.Button("+", true);
+                addCategory.Name = "AddEntryCategory"; addCategory.AccessibleName = UiText.Get("Add expense category");
+                addCategory.Size = new Size(44, 28); addCategory.Dock = DockStyle.Fill;
+                var categoryRow = PaymentMoment.Row(category, addCategory, 44);
+                categoryRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+                category.Margin = new Padding(0, 3, 6, 0); addCategory.Margin = new Padding(0, 1, 0, 1);
                 ComboBox destination = AccountChoices(existing == null ? "" : existing.ToAccountId, false);
                 if (existing == null && destination.Items.Count > 1) Icons.Choose(destination, Data.Accounts.First(a => a.Id != Icons.Selected(account)).Id);
                 NumericUpDown amount = Theme.Money(seed == null ? 0 : seed.Amount); amount.Minimum = 0;
@@ -1173,6 +1204,7 @@ namespace BudgetDesk
                     price.SetTransfer(isTransfer);
                     bool isExpense = Icons.Selected(kind) == "Expense"; payee.Enabled = !isTransfer;
                     category.Enabled = isExpense && parts.Count == 0; destination.Enabled = isTransfer;
+                    addCategory.Enabled = category.Enabled && Data.Categories.Count < Ledger.CategoryLimit;
                     split.Enabled = isExpense; single.Visible = isExpense && parts.Count > 0; split.Text = parts.Count > 0 ? UiText.Get("Edit split (") + parts.Count + ")" : UiText.Get("Split purchase…");
                     Account a = Data.Accounts.FirstOrDefault(x => x.Id == Icons.Selected(account));
                     Account to = Data.Accounts.FirstOrDefault(x => x.Id == Icons.Selected(destination));
@@ -1182,6 +1214,14 @@ namespace BudgetDesk
                 };
                 kind.SelectedIndexChanged += delegate { configure(); }; account.SelectedIndexChanged += delegate { configure(); };
                 destination.SelectedIndexChanged += delegate { configure(); }; amount.ValueChanged += delegate { configure(); }; configure();
+                addCategory.Click += delegate {
+                    string id = CategoryEditor(null, f);
+                    if (id == null) return;
+                    categoryTouched = true;
+                    FillCategoryChoices(category, id, false);
+                    configure();
+                    category.Focus();
+                };
                 split.Click += delegate {
                     try {
                         Ledger.Require(amount.Value > 0, UiText.Get("Enter the full purchase amount before splitting it."));
@@ -1207,7 +1247,7 @@ namespace BudgetDesk
                 f.Field(UiText.Get("Type"), kind); f.Field(UiText.Get("Date / time"), date.Control); f.Field(UiText.Get("Payee / shop"), payee); f.Field(UiText.Get("Description"), description);
                 var color = f.ColorField(seed == null ? 0 : seed.ColorIndex);
                 f.Field(UiText.Get("Account / send from"), account);
-                f.Field(UiText.Get("Amount / currency"), price.AmountRow); f.Field(UiText.Get("Conversion"), price.RateRow); f.Field(UiText.Get("Expense category"), category); f.Field(UiText.Get("Split purchase"), splitControls); f.Field(UiText.Get("Transfer to"), destination); f.Field(UiText.Get("Received (target currency)"), received);
+                f.Field(UiText.Get("Amount / currency"), price.AmountRow); f.Field(UiText.Get("Conversion"), price.RateRow); f.Field(UiText.Get("Expense category"), categoryRow); f.Field(UiText.Get("Split purchase"), splitControls); f.Field(UiText.Get("Transfer to"), destination); f.Field(UiText.Get("Received (target currency)"), received);
                 f.Finish(delegate {
                     Commit(d => {
                         Entry e = existing == null ? new Entry { Id = Ledger.NewId() } : d.Entries.First(x => x.Id == existing.Id);
@@ -1290,13 +1330,15 @@ namespace BudgetDesk
             {
                 TableLayoutPanel t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
                 t.RowStyles.Add(new RowStyle(SizeType.Absolute, 50)); t.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); t.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
-                t.Controls.Add(Theme.Label(UiText.Get("Up to 20 categories. Optional budgets apply to each month."), 11, true, Theme.Ink), 0, 0);
+                t.Controls.Add(Theme.Label(UiText.Get("Up to 100 categories. Optional budgets apply to each month."), 11, true, Theme.Ink), 0, 0);
                 PagedGridPanel categoryPager = new PagedGridPanel("CategoryPager"); DataGridView g = categoryPager.Grid; Theme.Column(g, "name", UiText.Get("CATEGORY"), 55); Theme.Column(g, "budget", UiText.Get("MONTHLY BUDGET"), 45); t.Controls.Add(categoryPager, 0, 1);
+                Button add = Theme.Button(UiText.Get("+ Category"), true);
                 Action fill = delegate {
+                    add.Enabled = Data.Categories.Count < Ledger.CategoryLimit;
                     categoryPager.SetRows(Data.Categories.OrderBy(c => c.DisplayName, UiText.Comparer).Select(c => new GridItem(c.Id, Icons.Named(c.DisplayName, c.Icon), c.MonthlyBudgetCzk > 0 ? Theme.MoneyText(c.MonthlyBudgetCzk / Ledger.Rate(Data, Data.BaseCurrency), Data.BaseCurrency) : UiText.Get("No budget set")) { SortKeys = new object[] { c.DisplayName, c.MonthlyBudgetCzk } }), false);
                 }; fill();
                 FlowLayoutPanel buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 9, 0, 0) };
-                Button add = Theme.Button(UiText.Get("+ Category"), true), edit = Theme.Button(UiText.Get("Edit selected"), false), close = Theme.Button(UiText.Get("Close"), false);
+                Button edit = Theme.Button(UiText.Get("Edit selected"), false), close = Theme.Button(UiText.Get("Close"), false);
                 buttons.Controls.Add(add); buttons.Controls.Add(edit); buttons.Controls.Add(close); t.Controls.Add(buttons, 0, 2); f.Controls.Add(t);
                 add.Click += delegate { CategoryEditor(null, f); fill(); };
                 Action open = delegate { if (g.SelectedRows.Count > 0) { string id = (string)g.SelectedRows[0].Tag; CategoryEditor(Data.Categories.First(x => x.Id == id), f); fill(); } };
@@ -1304,13 +1346,15 @@ namespace BudgetDesk
                 close.Click += delegate { f.Close(); }; f.ShowDialog(this);
             }
         }
-        private void CategoryEditor(Category existing, IWin32Window owner)
+        private string CategoryEditor(Category existing, IWin32Window owner)
         {
-            if (existing == null && Data.Categories.Count >= 20) { ActionSafely(delegate { throw new BudgetException(UiText.Get("You already have 20 categories.")); }); return; }
+            if (existing == null && Data.Categories.Count >= Ledger.CategoryLimit) { ActionSafely(delegate { throw new BudgetException(UiText.Get("You already have 100 categories.")); }); return null; }
+            string categoryId = existing == null ? Ledger.NewId() : existing.Id;
             using (Editor f = new Editor(existing == null ? UiText.Get("Add category") : UiText.Get("Edit category"), UiText.Get("Give this category a name and an icon. A monthly budget is optional: leave it at zero to track spending without a limit.")))
             {
                 TextBox name = Theme.Text(existing == null ? "" : existing.DisplayName); name.MaxLength = 60;
                 ComboBox icon = Icons.Picker(existing == null ? "Other" : existing.Icon);
+                name.Name = "CategoryName"; icon.Name = "CategoryIcon";
                 decimal initialLimit = existing == null ? 0 : Decimal.Round(existing.MonthlyBudgetCzk / Ledger.Rate(Data, Data.BaseCurrency), 2);
                 NumericUpDown budget = Theme.Money(initialLimit); budget.Minimum = 0;
                 f.Field(UiText.Get("Category name"), name); f.Field(UiText.Get("Icon"), icon); f.Field(UiText.Get("Monthly budget (") + Data.BaseCurrency + ")", budget);
@@ -1319,15 +1363,20 @@ namespace BudgetDesk
                     Commit(d => Ledger.DeleteCategory(d, existing.Id));
                 });
                 f.Finish(delegate { Commit(d => {
-                    Category c = existing == null ? new Category { Id = Ledger.NewId() } : d.Categories.First(x => x.Id == existing.Id);
+                    Category c = existing == null ? new Category { Id = categoryId } : d.Categories.First(x => x.Id == existing.Id);
                     if (existing == null || name.Text.Trim() != existing.DisplayName)
-                    { c.DefaultNameKey = null; c.Name = name.Text.Trim(); }
+                    {
+                        Ledger.Require(!d.Categories.Any(other => other.Id != c.Id && String.Equals(other.DisplayName.Trim(), name.Text.Trim(), StringComparison.OrdinalIgnoreCase)), "Use a different name for each category.");
+                        c.DefaultNameKey = null;
+                        c.Name = name.Text.Trim();
+                    }
                     c.Icon = Icons.Selected(icon);
                     // Round-trip only explicit edits. The displayed limit may already have lost a fraction of a cent.
                     if (existing == null || budget.Value != initialLimit)
                         c.MonthlyBudgetCzk = Decimal.Round(budget.Value * Ledger.Rate(d, d.BaseCurrency), 2);
                     if (existing == null) Ledger.AddCategory(d, c);
-                }); }); f.ShowDialog(owner);
+                }); });
+                return f.ShowDialog(owner) == DialogResult.OK ? categoryId : null;
             }
         }
 

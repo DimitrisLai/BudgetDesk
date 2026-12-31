@@ -11,7 +11,7 @@ if errorlevel 1 goto build_failed
 if exist "BudgetDesk.exe.config" (copy /y "BudgetDesk.exe.config" "BudgetDesk.rebuilt.exe.config" >nul) else (copy /y "..\BudgetDesk.exe.config" "BudgetDesk.rebuilt.exe.config" >nul)
 if errorlevel 1 goto build_failed
 if errorlevel 1 goto build_failed
-echo BudgetDesk 2.026.3 Final built in Support as BudgetDesk.rebuilt.exe.
+echo BudgetDesk 2.026.4 Final built in Support as BudgetDesk.rebuilt.exe.
 echo The packaged executable was left unchanged.
 if /i not "%~1"=="/quiet" pause
 exit /b 0

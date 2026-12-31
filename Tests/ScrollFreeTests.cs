@@ -109,7 +109,7 @@ internal static class ScrollFreeTests
                 Ledger.AddAccount(data, new Account { Id = Ledger.NewId(), Name = "Bank " + (i + 1), Icon = i % 2 == 0 ? "Bank" : "Wallet", Currency = "CZK", OpeningBalance = 5000 + i * 100, OpeningDate = Ledger.Iso(DateTime.Today) });
             for (int i = 0; i < 20; i++)
                 Ledger.AddBill(data, new RecurringBill { Id = Ledger.NewId(), Name = "Payment " + (i + 1), Icon = "Home", AccountId = data.Accounts[i].Id, CategoryId = data.Categories[0].Id, Amount = 100 + i * 5, AnchorDate = Ledger.Iso(DateTime.Today.AddDays(i + 1)), Interval = i % 3 + 1, Unit = "Months", Enabled = true, AutoRecord = false });
-            while (data.Categories.Count < 20) Ledger.AddCategory(data, new Category { Id = Ledger.NewId(), Name = "Category " + data.Categories.Count, Icon = "Other" });
+            while (data.Categories.Count < 100) Ledger.AddCategory(data, new Category { Id = Ledger.NewId(), Name = "Category " + data.Categories.Count, Icon = "Other" });
             for (int i = 0; i < 100; i++) data.Entries.Add(new Entry { Id = Ledger.NewId(), Kind = "Expense", Date = Ledger.Iso(DateTime.Today), AccountId = data.Accounts[0].Id, CategoryId = data.Categories[i % 20].Id, Description = "Purchase " + i, Amount = 10, RateToCzk = 1 });
             Ledger.Validate(data);
             using (MainForm main = new MainForm(new BudgetStore(Path.Combine(temp, "full")), data, false))
@@ -152,7 +152,7 @@ internal static class ScrollFreeTests
                 Console.WriteLine("PASS all one hundred entries are reachable without scrollbars, with correct later-page editing, totals and filtering");
                 main.ShowPage(2); Pump(); PagedGridPanel overview = Tree(main).OfType<PagedGridPanel>().Single();
                 Check(WalkPages(overview).SetEquals(main.Data.Categories.Select(x => x.Id)), "A category is missing from Monthly overview.");
-                Capture(main, images, "monthly-overview-last-page"); Console.WriteLine("PASS Monthly overview exposes all twenty categories through page buttons");
+                Capture(main, images, "monthly-overview-last-page"); Console.WriteLine("PASS Monthly overview exposes all 100 categories through page buttons");
                 main.ShowPage(1); Pump(); Exception categoryFailure = null;
                 using (Timer timer = new Timer { Interval = 80 })
                 {
@@ -165,7 +165,7 @@ internal static class ScrollFreeTests
                     timer.Start(); Tree(main).OfType<Button>().Single(x => x.Text.StartsWith("Categories  ")).PerformClick();
                 }
                 if (categoryFailure != null) throw categoryFailure;
-                Console.WriteLine("PASS the category manager exposes all twenty categories without scrollbars");
+                Console.WriteLine("PASS the category manager exposes all 100 categories without scrollbars");
                 main.Close();
             }
             BudgetData live = BudgetData.Empty(); Ledger.AddAccount(live, new Account { Id = Ledger.NewId(), Name = "Live account", Icon = "Bank", Currency = "CZK", OpeningBalance = 10000, OpeningDate = Ledger.Iso(DateTime.Today) });

@@ -114,7 +114,7 @@ internal static class QuickEntryTests
             QuickEntryTemplate copied = Ledger.TemplateFromEntry(first); copied.Name = "Copied split"; d.Templates.Add(copied); Entry copyDraft = Ledger.TemplateDraft(d, copied.Id, Today);
             Check(copyDraft.BillId == null && copyDraft.PlanId == null && copyDraft.ScheduledDate == null && copyDraft.Splits.Count == 2, "saved templates retain split amounts without copying recurring or one-off payment identities");
             Reject(() => Ledger.DeleteAccount(d, "bank")); Reject(() => Ledger.DeleteCategory(d, d.Categories[1].Id)); t.Amount = null; Reject(() => Ledger.Validate(d)); t.Amount = 1000;
-            Check(d.Accounts.Count == 2 && d.Categories.Count == 8, "template references protect accounts/categories and split templates require a fixed total");
+            Check(d.Accounts.Count == 2 && d.Categories.Count == 20, "template references protect accounts/categories and split templates require a fixed total");
             d.Accounts[0].Currency = "EUR"; d.Rates["EUR"] = 26; copyDraft = Ledger.TemplateDraft(d, copied.Id, Today); Check(copyDraft.RateToCzk == 26, "new template uses take the current account exchange rate");
             copied.Kind = "Income"; copied.Splits = null; copied.CategoryId = null; copied.Amount = 500; Ledger.Validate(d); Check(Ledger.TemplateDraft(d, copied.Id, Today).Kind == "Income", "income templates are supported without an expense category");
             d = Data(); Ledger.RememberPayee(d, " Market ", "bank", d.Categories[0].Id); Ledger.RememberPayee(d, "market", "cash", d.Categories[3].Id); Ledger.Validate(d);
@@ -154,17 +154,17 @@ internal static class QuickEntryTests
                 Check(store.Load().Payees.Single().DefaultAccountId == "cash" && main.Data.Entries.Count == 0, "the Payees manager saves optional defaults without recording an entry");
                 Editor(main, delegate { Call(main, "EntryEditor", null, "Expense"); }, delegate(Form f) {
                     ((ComboBox)Named(f, "EntryPayee")).Text = "market";
-                    Check(Icons.Selected((ComboBox)Field(f, "Account / send from")) == "cash" && Icons.Selected((ComboBox)Field(f, "Expense category")) == main.Data.Categories[3].Id, "a known payee autofills account and category in the real new-entry form");
-                    Capture(f, "payee-autofill"); Icons.Choose((ComboBox)Field(f, "Account / send from"), "bank"); Icons.Choose((ComboBox)Field(f, "Expense category"), main.Data.Categories[0].Id);
+                    Check(Icons.Selected((ComboBox)Field(f, "Account / send from")) == "cash" && Icons.Selected((ComboBox)f.Controls.Find("EntryCategory", true).Single()) == main.Data.Categories[3].Id, "a known payee autofills account and category in the real new-entry form");
+                    Capture(f, "payee-autofill"); Icons.Choose((ComboBox)Field(f, "Account / send from"), "bank"); Icons.Choose((ComboBox)f.Controls.Find("EntryCategory", true).Single(), main.Data.Categories[0].Id);
                     ((ComboBox)Named(f, "EntryPayee")).Text = ""; ((ComboBox)Named(f, "EntryPayee")).Text = "Market";
-                    Check(Icons.Selected((ComboBox)Field(f, "Account / send from")) == "bank" && Icons.Selected((ComboBox)Field(f, "Expense category")) == main.Data.Categories[0].Id, "payee autofill preserves account and category choices already made by the user");
+                    Check(Icons.Selected((ComboBox)Field(f, "Account / send from")) == "bank" && Icons.Selected((ComboBox)f.Controls.Find("EntryCategory", true).Single()) == main.Data.Categories[0].Id, "payee autofill preserves account and category choices already made by the user");
                     Field(f, "Description").Text = "Manual purchase"; ((NumericUpDown)f.Controls.Find("EntryAmount", true).Single()).Value = 123.45m;
                     foreach (Control c in Tree(f).Where(c => c is ComboBox || c is NumericUpDown || c is Button)) Visible(c);
                 }, true);
                 Check(main.Data.Payees.Single().DefaultAccountId == "bank" && main.Data.Entries.Single().Payee == "Market" && Ledger.Balance(main.Data, "bank", Today) == 9876.55m, "saving a payee entry records one expense and remembers the final explicit choices");
                 main.Commit(data => Ledger.RememberPayee(data, "Other shop", "cash", data.Categories[3].Id));
                 Editor(main, delegate { Call(main, "EntryEditor", null, "Expense"); }, delegate(Form f) {
-                    ComboBox account = (ComboBox)Field(f, "Account / send from"), category = (ComboBox)Field(f, "Expense category");
+                    ComboBox account = (ComboBox)Field(f, "Account / send from"), category = (ComboBox)f.Controls.Find("EntryCategory", true).Single();
                     typeof(ComboBox).GetMethod("OnSelectionChangeCommitted", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(account, new object[] { EventArgs.Empty });
                     typeof(ComboBox).GetMethod("OnSelectionChangeCommitted", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(category, new object[] { EventArgs.Empty });
                     ((ComboBox)Named(f, "EntryPayee")).Text = "Other shop";

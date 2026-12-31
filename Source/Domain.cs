@@ -156,6 +156,8 @@ namespace BudgetDesk
         public List<TermDeposit> TermDeposits { get; set; }
         internal IEnumerable<Account> AllAccounts { get { return Accounts.Concat<Account>(TermDeposits); } }
         public List<Category> Categories { get; set; }
+        // Persist this flag so deleting or renaming a starter category is permanent.
+        public bool ExtendedCategoriesAdded { get; set; }
         public List<Entry> Entries { get; set; }
         public List<RecurringBill> Bills { get; set; }
         public List<PlannedExpense> PlannedExpenses { get; set; }
@@ -181,7 +183,37 @@ namespace BudgetDesk
             string[] icons = { "Basket", "Coffee", "Car", "Home", "Health", "Bag", "Bolt", "Music" };
             for (int i = 0; i < names.Length; i++)
                 d.Categories.Add(new Category { Id = Ledger.NewId(), Name = names[i], DefaultNameKey = names[i], Icon = icons[i] });
+            AddStarterCategories(d);
             return d;
+        }
+
+        // Match custom names in all supported languages, even if the UI language changed.
+        internal static void AddStarterCategories(BudgetData d)
+        {
+            if (d.ExtendedCategoriesAdded) return;
+            AddStarter(d, "Charity", "Charity", "Donations", "Donation", "Δωρεές", "Dary");
+            AddStarter(d, "Gas / Fuel", "Fuel", "Gas", "Fuel", "Petrol", "Gasoline", "Βενζίνη", "Benzín", "Palivo");
+            AddStarter(d, "Car Expenses", "Repairs", "Car Expense", "Έξοδα αυτοκινήτου", "Výdaje na auto");
+            AddStarter(d, "Parking", "Parking", "Πάρκινγκ");
+            AddStarter(d, "Clothing", "Shirt", "Clothes");
+            AddStarter(d, "Education", "Books");
+            AddStarter(d, "Holidays", "Holiday", "Vacation");
+            AddStarter(d, "Gifts", "Present", "Gift");
+            AddStarter(d, "Sports", "Football", "Sport");
+            AddStarter(d, "Pets", "Paw");
+            AddStarter(d, "Internet", "Wi-Fi");
+            AddStarter(d, "Postage & Delivery", "Delivery", "Postage", "Delivery", "Shipping", "Postage and Delivery");
+            d.ExtendedCategoriesAdded = true;
+        }
+
+        private static void AddStarter(BudgetData d, string key, string icon, params string[] aliases)
+        {
+            if (d.Categories.Count >= Ledger.CategoryLimit) return;
+            var names = new HashSet<string>(UiText.Variants(key).Concat(aliases), StringComparer.OrdinalIgnoreCase);
+            if (d.Categories.Any(c => names.Contains(c.Name.Trim()) || names.Contains(c.DefaultNameKey))) return;
+            string id = "bd-starter-" + icon.ToLowerInvariant();
+            if (d.Categories.Any(c => c.Id == id)) id = Ledger.NewId();
+            d.Categories.Add(new Category { Id = id, Name = key, DefaultNameKey = key, Icon = icon });
         }
     }
 
@@ -214,6 +246,7 @@ namespace BudgetDesk
         public static readonly string[] Currencies = { "CZK", "EUR", "USD", "GBP", "CHF", "PLN" };
         public static readonly string[] Units = { "Months", "Weeks", "Years", "Days" };
         public const int ItemLimit = 20;
+        public const int CategoryLimit = 100;
         public const int CurrentSchemaVersion = 8;
         public const int CardColorCount = 32;
         public static string NewId() { return Guid.NewGuid().ToString("N"); }
@@ -292,8 +325,8 @@ namespace BudgetDesk
             Require(d.Appearance == "light" || d.Appearance == "dark", "Choose a supported appearance.");
             Require(d.Accounts != null && d.TermDeposits != null && d.Categories != null && d.Bills != null && d.Entries != null && d.Rates != null && d.ProcessedOccurrences != null && d.PlannedExpenses != null && d.Goals != null && d.Payees != null && d.Templates != null,
                 "The data file is incomplete.");
-            Require(d.Accounts.Count <= 20 && d.Categories.Count <= 20 && d.Bills.Count <= 20,
-                "Version 1 supports up to 20 accounts, 20 categories and 20 recurring payments.");
+            Require(d.Accounts.Count <= ItemLimit && d.Categories.Count <= CategoryLimit && d.Bills.Count <= ItemLimit,
+                "You can have up to 20 accounts, 100 categories and 20 recurring payments.");
             Require(d.AllAccounts.All(a => a != null) && d.Categories.All(c => c != null) && d.Entries.All(e => e != null) && d.Bills.All(b => b != null) && d.PlannedExpenses.All(p => p != null) && d.Goals.All(g => g != null) && d.Payees.All(p => p != null) && d.Templates.All(t => t != null), "Invalid empty item in the data file.");
             Require(Currencies.Contains(d.BaseCurrency) && d.Rates.ContainsKey(d.BaseCurrency), "Add an exchange rate for your reporting currency.");
             Require(d.Rates.ContainsKey("CZK") && d.Rates["CZK"] == 1m, "The CZK reference rate must be 1.");
@@ -437,7 +470,7 @@ namespace BudgetDesk
         public static bool HasSplits(Entry e) { return e.Splits != null && e.Splits.Count > 0; }
         public static void ValidateExpenseParts(BudgetData d, List<ExpenseSplit> parts, decimal total)
         {
-            Require(parts != null && parts.Count >= 2 && parts.Count <= ItemLimit, "A split needs 2 to 20 categories. Use one category for an ordinary expense.");
+            Require(parts != null && parts.Count >= 2 && parts.Count <= CategoryLimit, "A split needs 2 to 100 categories. Use one category for an ordinary expense.");
             Require(parts.All(p => p != null && d.Categories.Any(c => c.Id == p.CategoryId)), "Choose an existing category for every split amount.");
             Require(parts.Select(p => p.CategoryId).Distinct().Count() == parts.Count, "Use each split category once.");
             foreach (ExpenseSplit p in parts) Money(p.Amount, true, "Split amount");
@@ -766,7 +799,7 @@ namespace BudgetDesk
             Account account = d.Accounts[current]; d.Accounts.RemoveAt(current); d.Accounts.Insert(position, account);
         }
         public static void AddCategory(BudgetData d, Category c)
-        { Require(d.Categories.Count < ItemLimit, "You already have 20 categories."); d.Categories.Add(c); }
+        { Require(d.Categories.Count < CategoryLimit, "You already have 100 categories."); d.Categories.Add(c); }
         public static void AddBill(BudgetData d, RecurringBill b)
         { Require(d.Bills.Count < ItemLimit, "You already have 20 recurring payments."); d.Bills.Add(b); }
         public static void DeleteAccount(BudgetData d, string id)

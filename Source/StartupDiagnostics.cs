@@ -38,7 +38,7 @@ namespace BudgetDesk
                     Directory.CreateDirectory(Path.GetDirectoryName(full));
                     // Never overwrite an existing file passed as a startup log.
                     using (var output = new StreamWriter(new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.Read), new UTF8Encoding(false)))
-                        output.Write("BudgetDesk 2.026.3 Final startup report\r\n" +
+                        output.Write("BudgetDesk 2.026.4 Final startup report\r\n" +
                         "UTC: " + DateTime.UtcNow.ToString("o") + "\r\n" +
                         "OS: " + Environment.OSVersion + "\r\n" +
                         "CLR: " + Environment.Version + "\r\n" +

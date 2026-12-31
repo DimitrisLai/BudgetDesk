@@ -1,4 +1,4 @@
-BUDGET DESK 2.026.3 Final — WINDOWS
+BUDGET DESK 2.026.4 Final — WINDOWS
 
 Updating? First export a JSON backup in the old app under Settings & backup,
 then close it. Extract the entire new ZIP to a new folder.
@@ -11,6 +11,12 @@ Manuals/Ellinika.pdf or .html      Ελληνικό εγχειρίδιο χρή�
 Support/Test-Sandbox.cmd   Separate, initially empty budget for testing
 Support/Try-Demo.cmd       Separate budget with sample data
 Support/Start-BudgetDesk.cmd  Starts the app with diagnostics if needed
+
+In New expense, click + beside Expense category to add and select a category.
+Choose from 36 icons and set a monthly budget if you want one.
+Use Daily expenses > Categories to manage up to 100 categories.
+The app adds missing starter categories once. Versions through 2.026.3
+cannot open budgets with more than 20 categories. Keep your old backup.
 
 New term deposits start with Existing deposit balance. Select a funding
 account for money already recorded there. Edit corrects an opening amount

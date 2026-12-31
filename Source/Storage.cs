@@ -87,7 +87,13 @@ namespace BudgetDesk
                 d.TermDeposits = new List<TermDeposit>();
                 d.SchemaVersion = 8;
             }
-            Ledger.Validate(d); return d;
+            Ledger.Validate(d);
+            if (!d.ExtendedCategoriesAdded)
+            {
+                BudgetData.AddStarterCategories(d);
+                Ledger.Validate(d);
+            }
+            return d;
         }
         public static BudgetData Clone(BudgetData d) { return Parse(Serialize(d)); }
         public BudgetData Load()

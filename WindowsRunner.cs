@@ -67,7 +67,7 @@ internal static class WindowsRunner
             using(log=new StreamWriter(new FileStream(result,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(true))) {
                 log.AutoFlush=true;
                 try {
-                    Write("BudgetDesk 2.026.3 Final  |  "+args[2]+"  |  run "+id);
+                    Write("BudgetDesk 2.026.4 Final  |  "+args[2]+"  |  run "+id);
                     Write("UTC "+DateTime.UtcNow.ToString("o")+"  |  OS "+Environment.OSVersion+"  |  CLR "+Environment.Version);
                     Write("Windows build "+Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","unknown"));
                     Write("Framework Release "+Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full","Release","unknown"));

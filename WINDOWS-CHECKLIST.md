@@ -1,6 +1,6 @@
-# BudgetDesk 2.026.3 Final — Windows smoke-test checklist
+# BudgetDesk 2.026.4 Final — Windows smoke-test checklist
 
-Export a JSON backup before updating. Open BudgetDesk.exe and compare your existing balances, allowing for automatic entries that fell due while the app was closed. For all edits, deletions and restore tests use **Support/Test-Sandbox.cmd**. Look for **CUSTOM DATA** in the window title. The sandbox stores its own budget in `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.3`. See the [release notes](RELEASE-NOTES.md) for examples and the upgrade steps.
+Export a JSON backup before updating. Open BudgetDesk.exe and compare your existing balances, allowing for automatic entries that fell due while the app was closed. For all edits, deletions and restore tests use **Support/Test-Sandbox.cmd**. Look for **CUSTOM DATA** in the window title. The sandbox stores its own budget in `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.4`. See the [release notes](RELEASE-NOTES.md) for examples and the upgrade steps.
 
 - [ ] Existing accounts, bank order, balances, entries, plans and savings goals load correctly.
 - [ ] Select a bank account with 10,000 CZK as the funding source for a new 4,000 CZK deposit. The account, deposit and combined balances should read 6,000, 4,000 and 10,000 CZK. Return part before maturity and the rest at maturity. Confirm the transfers appear once in history and leave income and expenses unchanged.
@@ -18,6 +18,13 @@ Export a JSON backup before updating. Open BudgetDesk.exe and compare your exist
 
 If something fails, note the step, what you entered and what happened. For launch errors, Start-BudgetDesk.cmd creates a startup report.
 - [ ] In the test budget, leave a transaction unchecked. Verify each editing path and the total record count. Choose **Delete account and all linked records**. Reopen the sandbox and check that all listed records were removed, transfers reversed and payee profiles retained.
+
+## Expense categories in 2.026.4
+
+- [ ] Fill the payee, amount and description. Click **+** beside Expense category. Cancel and check the draft.
+- [ ] Create a category with an icon and monthly budget. Verify immediate selection and the saved expense after reopening.
+- [ ] With more than 20 categories, split 74 CZK into 50 and 24 on different tabs and check for one 74 CZK charge.
+- [ ] Reload a copy of an earlier budget. Check for duplicate categories, ensure custom limits are preserved and confirm a deleted unused preset stays deleted after a save.
 
 ## Term deposit corrections in 2.026.3
 

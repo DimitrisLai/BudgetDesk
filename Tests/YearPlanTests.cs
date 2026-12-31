@@ -114,7 +114,7 @@ internal static class YearPlanTests
             Check(d.Entries.Single().Date == Ledger.Iso(Today), "paying an overdue plan uses the chosen payment date instead of its old due date");
             d = Data(); plan = Plan(d, "Referenced plan", Today.AddDays(1), 10); Reject(() => Ledger.DeleteAccount(d, "bank")); Reject(() => Ledger.DeleteCategory(d, plan.CategoryId));
             plan.AccountId = "missing"; Reject(() => Ledger.Validate(d)); plan.AccountId = "bank"; plan.Amount = -1; Reject(() => Ledger.Validate(d)); plan.Amount = 10; plan.DueDate = "2023-12-31"; Reject(() => Ledger.Validate(d));
-            Check(d.Accounts.Count == 2 && d.Categories.Count == 8, "planned references protect accounts and categories, with amount and opening-date validation");
+            Check(d.Accounts.Count == 2 && d.Categories.Count == 20, "planned references protect accounts and categories, with amount and opening-date validation");
             d = Data(); d.Accounts[0].Currency = "EUR"; d.Rates["EUR"] = 25; plan = Plan(d, "Foreign plan", Today.AddDays(1), 10);
             decimal estimate = Ledger.PlanInBase(d, plan); d.Rates["EUR"] = 26; decimal changed = Ledger.PlanInBase(d, plan); Ledger.RecordPlanned(d, plan.Id, Today, Today); d.Rates["EUR"] = 27;
             Check(estimate == 250 && changed == 260 && Ledger.MonthTotal(d, Today, "Expense") == 260, "plans estimate with current exchange rates while paid entries retain their recorded rate");

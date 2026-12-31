@@ -46,6 +46,22 @@ internal static class OrderCategoryTests
         string temp = Path.Combine(Path.GetTempPath(), "budgetdesk-order-" + Guid.NewGuid().ToString("N"));
         try
         {
+            BudgetData starter = BudgetData.Empty();
+            Check(starter.Categories.Count == 20 && Icons.All.Count == 36 && starter.Categories.All(c => Icons.All.ContainsKey(c.Icon)), "a fresh budget has 20 categories with selectable icons");
+            foreach (string language in new[] { "el", "cs", "en" })
+            {
+                UiText.Language = language;
+                Check(starter.Categories.Select(c => c.DisplayName).Distinct().Count() == 20 && starter.Categories.Any(c => c.DisplayName == UiText.Get("Gas / Fuel")), "starter names are distinct in " + language);
+            }
+            starter.Categories.RemoveRange(8, 12);
+            starter.ExtendedCategoriesAdded = false;
+            Ledger.AddCategory(starter, new Category { Id = "my-gas", Name = "GAS", Icon = "Star", MonthlyBudgetCzk = 901 });
+            Ledger.AddCategory(starter, new Category { Id = "my-parking", Name = "Στάθμευση", Icon = "Car" });
+            Ledger.AddCategory(starter, new Category { Id = "my-charity", Name = "Charita", Icon = "Heart" });
+            BudgetData upgraded = BudgetStore.Parse(BudgetStore.Serialize(starter));
+            Check(upgraded.Categories.Count == 20 && upgraded.Categories.Single(c => c.Id == "my-gas").MonthlyBudgetCzk == 901 && upgraded.Categories.All(c => c.Name != "Gas / Fuel" && c.Name != "Charity" && c.Name != "Parking"), "upgrades recognize existing names in all three languages and preserve their IDs and budgets");
+            Ledger.DeleteCategory(upgraded, upgraded.Categories.Single(c => c.Name == "Gifts").Id);
+            Check(BudgetStore.Clone(upgraded).Categories.Count == 19, "deleted starter categories stay deleted after reload");
             BudgetData data = Ledger.Demo(DateTime.Today); string[] original = data.Accounts.Select(x => x.Id).ToArray();
             Dictionary<string, decimal> balances = data.Accounts.ToDictionary(x => x.Id, x => Ledger.Balance(data, x.Id, DateTime.Today));
             string entryReferences = String.Join("|", data.Entries.Select(x => x.Id + ":" + x.AccountId + ":" + x.ToAccountId));
@@ -91,11 +107,34 @@ internal static class OrderCategoryTests
                     ComboBox accounts = (ComboBox)Field(editor, "Account / send from");
                     Check(accounts.Items.Cast<Pick>().Select(x => x.Id).SequenceEqual(main.Data.Accounts.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).Select(a => a.Id)), "account selectors show names alphabetically while the dashboard keeps its saved order");
                     Field(editor, "Description").Text = "Custom-category purchase"; ((NumericUpDown)editor.Controls.Find("EntryAmount", true).Single()).Value = 12;
-                    Icons.Choose((ComboBox)Field(editor, "Expense category"), custom.Id);
+                    Icons.Choose((ComboBox)editor.Controls.Find("EntryCategory", true).Single(), custom.Id);
                 }, true);
                 Check(main.Data.Entries.Any(x => x.Description == "Custom-category purchase" && x.CategoryId == custom.Id), "custom categories are available immediately when recording an expense");
-                main.Commit(d => { while (d.Categories.Count < 20) Ledger.AddCategory(d, new Category { Id = Ledger.NewId(), Name = "Extra " + d.Categories.Count, Icon = "Other" }); });
-                Check(!Tree(main).OfType<Button>().Single(x => x.AccessibleName == "Add expense category").Enabled, "the direct category button respects the twenty-category limit");
+                Dialog(main, delegate { Tree(main).OfType<Button>().Single(x => x.Text == "+ Expense").PerformClick(); }, delegate(Form editor) {
+                    var category = (ComboBox)editor.Controls.Find("EntryCategory", true).Single();
+                    var add = (Button)editor.Controls.Find("AddEntryCategory", true).Single();
+                    var amount = (NumericUpDown)editor.Controls.Find("EntryAmount", true).Single();
+                    var payee = (ComboBox)editor.Controls.Find("EntryPayee", true).Single();
+                    var account = (ComboBox)Field(editor, "Account / send from");
+                    string previous = Icons.Selected(category), bank = Icons.Selected(account);
+                    amount.Value = 74; payee.Text = "Sample parcel"; Field(editor, "Description").Text = "Inline category";
+                    Check(add.Visible && add.Enabled && add.Width >= 32 && !add.Bounds.IntersectsWith(category.Bounds), "inline Add fits beside the category picker");
+                    Dialog(main, add.PerformClick, delegate(Form child) { Field(child, "Category name").Text = "Discard"; }, false);
+                    Check(Icons.Selected(category) == previous && !main.Data.Categories.Any(c => c.Name == "Discard"), "cancelling the inline editor leaves the expense unchanged");
+                    Dialog(main, add.PerformClick, delegate(Form child) {
+                        Field(child, "Category name").Text = "Courier";
+                        Icons.Choose((ComboBox)Field(child, "Icon"), "Delivery");
+                        ((NumericUpDown)Field(child, "Monthly budget (CZK)")).Value = 400;
+                    }, true);
+                    Category created = main.Data.Categories.Single(c => c.Name == "Courier");
+                    Check(created.Icon == "Delivery" && created.MonthlyBudgetCzk == 400 && Icons.Selected(category) == created.Id && amount.Value == 74 && payee.Text == "Sample parcel" && Icons.Selected(account) == bank && Field(editor, "Description").Text == "Inline category", "inline save selects the new category and keeps the draft intact");
+                }, true);
+                Check(store.Load().Entries.Single(e => e.Description == "Inline category").CategoryId == main.Data.Categories.Single(c => c.Name == "Courier").Id, "the saved expense uses the new category after reload");
+                main.Commit(d => { while (d.Categories.Count < 100) Ledger.AddCategory(d, new Category { Id = Ledger.NewId(), Name = "Extra " + d.Categories.Count, Icon = "Other" }); });
+                Check(!Tree(main).OfType<Button>().Single(x => x.AccessibleName == "Add expense category").Enabled, "the direct category button respects the 100-category limit");
+                Dialog(main, delegate { Tree(main).OfType<Button>().Single(x => x.Text == "+ Expense").PerformClick(); }, delegate(Form editor) {
+                    Check(!editor.Controls.Find("AddEntryCategory", true).Single().Enabled, "inline Add is disabled at the limit");
+                }, false);
                 BudgetData reloaded = store.Load(); Check(reloaded.Accounts.Select(x => x.Id).SequenceEqual(savedOrder) && reloaded.Categories.Any(x => x.Id == custom.Id), "bank order and custom categories survive save and reload together");
                 main.Close();
             }

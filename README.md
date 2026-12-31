@@ -1,20 +1,19 @@
-# BudgetDesk 2.026.3 Final
+# BudgetDesk 2.026.4 Final
 
 Track the money in your wallet, bank accounts and term deposits in one offline Windows app. Record a purchase in the currency on the receipt, see which bills are coming up, and check where your money went at the end of the month. Your budget stays in a local JSON file. Available in English, Greek and Czech.
 
-[![Download for Windows · 2.026.3 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026.3_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.3/BudgetDesk_v2.26.3_Windows.zip)
+[![Download for Windows · 2.026.4 Final ZIP](https://img.shields.io/badge/Download_for_Windows-2.026.4_Final_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.4/BudgetDesk_v2.26.4_Windows.zip)
 
-[Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.3) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
+[Release notes and checksums](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.4) · [Οδηγίες στα ελληνικά](START-HERE-EL.md) · [Manuals](#user-manuals) · [Windows checks](#build-and-verification)
 
-[**21 suites passed on Windows**](https://github.com/DimitrisLai/BudgetDesk/actions/runs/52935600705) on 31 December 2026, including 75 term deposit checks and four launches of the packaged application. [Download verification and SHA-256](VALIDATION.md)
+## Expense categories
 
-## What's new in Term deposits
+- In **Daily expenses → + Expense**, click **+** beside **Expense category**. Enter a name, choose one of **36 icons** and optionally set a monthly budget. Save to select it immediately. The payee, amount and other fields stay filled in. The new category is saved separately, even if you later cancel the expense.
+- New budgets start with **20 categories**. The 12 additions are **Charity, Gas / Fuel, Car Expenses, Parking, Clothing, Education, Holidays, Gifts, Sports, Pets, Internet** and **Postage & Delivery**. When opening an existing budget, BudgetDesk adds missing categories once. It checks English, Greek and Czech names and common alternatives such as Gas and Fuel. Existing categories retain their names, budgets and transaction links.
+- Manage up to **100 categories** under **Daily expenses → Categories**. Choose **Edit selected** to rename a category or remove an unused one. Type the first letter to jump through a picker.
+- **Split purchase** shows up to 20 categories per tab. Amounts on every tab count toward one receipt and one charge. The limits for regular accounts and recurring payments remain 20 each.
 
-- **New deposit** starts with **Existing deposit balance**. Use it for money already held separately. If that money is in a regular account, select that account to avoid counting it twice. The form shows its available balance on the starting date.
-- **Edit** corrects an opening balance or a specific incoming transfer, even while the deposit is locked. The preview shows the new balance. An edited transfer updates both sides without duplicating the transaction.
-- **Delete** is available on the list and in the editor. Review the balances before confirming. Deletion removes the deposit and its linked transfers. Use **Transfer out** for a real withdrawal to keep its history.
-
-[See the examples and upgrade instructions](RELEASE-NOTES.md) · [Windows build and checksums](VALIDATION.md)
+[Upgrade instructions](RELEASE-NOTES.md) · [Windows build and checksums](VALIDATION.md)
 
 ## Before you delete an account
 
@@ -24,7 +23,7 @@ Open an account card and choose **Delete account** for an itemized review of ent
 
 On Windows 10 or 11, extract the entire ZIP and open **BudgetDesk/BudgetDesk.exe**. The application uses .NET Framework 4.5 or later. The launch folder contains the executable, its configuration, **Manuals** and **Support**.
 
-To update, open the previous version, export a JSON backup in **Settings & backup**, then close the old window. Extract the new ZIP into a new folder. Your normal budget opens from `%LOCALAPPDATA%\BudgetDesk\Data`. This version keeps schema 8. Older budgets without term deposits start with an empty deposit list. Saved item colors carry over. One-off plans retain their recording settings. Old transactions keep their original dates and values, with unknown times left blank. Keep the pre-update backup if you need to reopen your budget in an older version.
+To update, open the previous version, export a JSON backup in **Settings & backup**, then close the old window. Extract the new ZIP into a new folder. Your normal budget opens from `%LOCALAPPDATA%\BudgetDesk\Data`. This version keeps schema 8. Older budgets without term deposits start with an empty deposit list. Saved item colors carry over. One-off plans retain their recording settings. Old transactions keep their original dates and values, with unknown times left blank. **Keep your pre-update backup.** Versions up to 2.026.3 support only 20 categories and cannot open a budget with more than 20. Use the new version for ongoing edits.
 
 **If you used 2.026.3 RC1**, its separate test budget is untouched. Export the two budgets separately if you entered real data in both. Restore replaces the open budget. Review a copy in the sandbox before transferring any missing transactions.
 
@@ -51,7 +50,7 @@ The three illustrated user guides work offline. Each has a linked contents page,
 
 ## Try a separate budget
 
-In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. Use the [Greek checklist](WINDOWS-CHECKLIST-EL.md) or [English checklist](WINDOWS-CHECKLIST.md). The 2.026.3 sandbox uses `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.3` and shows **CUSTOM DATA** in the window title. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
+In the Windows ZIP, **Support/Test-Sandbox.cmd** opens a separate empty test budget. **Support/Try-Demo.cmd** opens sample data. Use the [Greek checklist](WINDOWS-CHECKLIST-EL.md) or [English checklist](WINDOWS-CHECKLIST.md). The 2.026.4 sandbox uses `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.4` and shows **CUSTOM DATA** in the window title. **Settings & backup** offers JSON export/restore and access to the current data folder with up to twenty previous saves.
 
 ## Build and verification
 

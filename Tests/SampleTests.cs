@@ -43,7 +43,7 @@ internal static class SampleTests
                     Check(Ledger.TotalBalance(d,DateTime.Today)==970 && d.Payees.Single().DefaultAccountId==null && d.Goals.Count==1,"bulk removal retains 970 CZK, profile and goal");
                 }
                 if (i==5) Check(Ledger.DepositBalanceError(d,"B")!=null,"deletion blocked for linked deposit");
-                if (i==6) Check(d.Bills.Count==20 && d.Accounts.Count==20 && d.Categories.Count==20 && d.Entries.Count==60 && Ledger.YearTotal(d,2026,"Expense")==1830,"limits and multi-page totals");
+                if (i==6) Check(d.Bills.Count==20 && d.Accounts.Count==20 && d.Categories.Count==32 && d.Entries.Count==60 && Ledger.YearTotal(d,2026,"Expense")==1830,"limits and multi-page totals");
                 if (i==7) Check(Ledger.PlannedTotal(d,new DateTime(2027,1,1),new DateTime(2027,12,31))==372 && Ledger.PlannedTotal(d,new DateTime(2028,2,1),new DateTime(2028,2,29))==60,"anchored month and leap day totals");
             }
             bool bad=false;

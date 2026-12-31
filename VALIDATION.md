@@ -1,8 +1,14 @@
-# BudgetDesk 2.026.3 Final verification
+# BudgetDesk 2.026.4 Final verification
 
-The release job compiles the EXE on Windows with the Microsoft C# compiler, checks its version and records its SHA-256. It runs the 21 test programs in Tests, including the deposit corrections described in [the release notes](RELEASE-NOTES.md). The release ZIP includes a native summary and per-suite results under Support/Tests. The release page supplies the outer ZIP digest. Support/SHA256SUMS.txt lists the internal files.
+The release job compiles the EXE on Windows with the Microsoft C# compiler, checks its version and records its SHA-256. It runs the 21 test programs in Tests, including the category changes described in [the release notes](RELEASE-NOTES.md). The release ZIP includes a native summary and per-suite results under Support/Tests. The release page supplies the outer ZIP digest. Support/SHA256SUMS.txt lists the internal files.
 
 The tests use temporary folders and synthetic examples. The compatibility suite examines the built EXE. The startup suite drives four launches. All other suites exercise compiled source. A CI pass cannot establish rendering on every desktop, behavior across every Windows session, Excel import behavior or an antivirus verdict. For local verification, run Support/Check-Windows.cmd from the extracted release and check the fresh report, date and executable hash.
+
+## Windows package for 2.026.4
+
+[Release v2.26.4](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.4) · [ZIP checksum](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.4/SHA256SUMS.txt)
+
+The Windows workflow publishes only after all 21 suites and package checks pass. Look in `Support/Tests` for the results for this build. OrderCategoryTests covers migration, icon selection, cancelling or committing a category from an expense and the 100-category limit. GoalSplitTests covers allocations across five tabs. ScrollFreeTests checks the category manager and monthly overview at the limit. The older evidence below applies to its named version.
 
 ## Windows package for 2.026.3
 

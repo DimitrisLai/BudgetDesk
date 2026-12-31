@@ -1,5 +1,14 @@
 # Budget Desk — changelog
 
+## 2.026.4 Final · 31 December 2026
+
+- Create and select a category from a draft expense. Keep its payee, amount, description and account in place.
+- Expand the icon picker to 36 choices and the category limit to 100. Add 12 translated categories to new and existing budgets, skipping matching names.
+- Split one receipt across up to five tabs of 20 categories. Preserve saved allocations, transaction links and the original order of shares.
+- Update the English, Greek and Czech offline manuals. Keep a backup before updating because versions through 2.026.3 accept only 20 categories.
+
+[Upgrade instructions and examples](RELEASE-NOTES.md)
+
 ## 2.026.3 Final · 31 December 2026
 
 - Start new term deposits without charging a regular account. Show the selected funding account’s balance for the chosen day and explain any shortfall.
@@ -7,7 +16,7 @@
 - Add Delete to the list and the editor. Preview the balance changes and linked transfer count, default to Cancel and verify the budget is still current before removal.
 - Update the English, Greek and Czech manuals, including the deposit screenshots. Keep schema 8 and the stable budget folder.
 
-[Upgrade instructions and examples](RELEASE-NOTES.md)
+[Release notes for 2.026.3](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.3)
 
 ## 2.026.2 Final · 25 December 2026
 

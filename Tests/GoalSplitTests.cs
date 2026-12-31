@@ -81,9 +81,21 @@ internal static class GoalSplitTests
             timer.Tick += delegate {
                 timer.Stop(); Form split = Application.OpenForms.Cast<Form>().Last(f => f != main && f != expense);
                 try {
-                    foreach (NumericUpDown n in Tree(split).OfType<NumericUpDown>()) n.Value = allCategories ? 50 : 0;
+                    foreach (NumericUpDown n in Tree(split).OfType<NumericUpDown>()) n.Value = allCategories ? 10 : 0;
                     if (!allCategories) { ((NumericUpDown)Named(split, "SplitAmount-" + main.Data.Categories[0].Id)).Value = first; ((NumericUpDown)Named(split, "SplitAmount-" + main.Data.Categories[1].Id)).Value = second; }
-                    foreach (NumericUpDown n in Tree(split).OfType<NumericUpDown>()) Visible(n);
+                    if (allCategories)
+                    {
+                        TabControl tabs = (TabControl)Named(split, "SplitPages");
+                        Check(tabs.TabCount == 5, "the split editor pages 100 categories in groups of twenty");
+                        foreach (TabPage page in tabs.TabPages)
+                        {
+                            tabs.SelectedTab = page; Pump();
+                            NumericUpDown[] amounts = Tree(page).OfType<NumericUpDown>().ToArray();
+                            if (amounts.Length != 20) throw new Exception("Missing split input.");
+                            foreach (NumericUpDown n in amounts) Visible(n);
+                        }
+                    }
+                    else foreach (NumericUpDown n in Tree(split).OfType<NumericUpDown>()) Visible(n);
                     if (capture != null) Capture(split, capture);
                     if (save) ((Button)Named(split, "SavePurchaseSplit")).PerformClick(); else split.Close();
                 }
@@ -126,7 +138,7 @@ internal static class GoalSplitTests
             d = Data(); Entry purchase = Purchase(d); Ledger.Validate(d);
             Check(d.Entries.Count == 1 && Ledger.Balance(d, "bank", Today) == 9000 && Ledger.MonthTotal(d, Today, "Expense") == 1000 && Ledger.YearTotal(d, Today.Year, "Expense") == 1000, "a split purchase reduces its account and monthly/yearly spending exactly once");
             Check(Ledger.CategoryExpenseInBase(d, purchase, d.Categories[0].Id) == 600 && Ledger.CategoryExpenseInBase(d, purchase, d.Categories[1].Id) == 400 && d.Categories.Sum(c => Ledger.CategoryExpenseInBase(d, purchase, c.Id)) == 1000, "category allocations add up to the purchase total without duplicating spending");
-            Reject(() => Ledger.DeleteCategory(d, d.Categories[1].Id)); Check(d.Categories.Count == 8, "categories used only inside split purchases cannot be deleted");
+            Reject(() => Ledger.DeleteCategory(d, d.Categories[1].Id)); Check(d.Categories.Count == 20, "categories used only inside split purchases cannot be deleted");
             purchase.Splits[0].Amount = 700; Reject(() => Ledger.Validate(d)); purchase.Splits[0].Amount = 600.001m; Reject(() => Ledger.Validate(d)); purchase.Splits[0].Amount = 600;
             string category = purchase.Splits[1].CategoryId; purchase.Splits[1].CategoryId = purchase.Splits[0].CategoryId; Reject(() => Ledger.Validate(d)); purchase.Splits[1].CategoryId = "missing"; Reject(() => Ledger.Validate(d)); purchase.Splits[1].CategoryId = category;
             purchase.Kind = "Income"; Reject(() => Ledger.Validate(d)); purchase.Kind = "Expense"; purchase.CategoryId = d.Categories[0].Id; Reject(() => Ledger.Validate(d)); purchase.CategoryId = null;
@@ -168,7 +180,7 @@ internal static class GoalSplitTests
                 Dialog(main, delegate { Call(main, "EntryEditor", null, "Expense"); }, delegate(Form f) {
                     Field(f, "Description").Text = "Supermarket split"; ((NumericUpDown)f.Controls.Find("EntryAmount", true).Single()).Value = 1000;
                     SplitDialog(main, f, 600, 400, "split-purchase-editor", true, false);
-                    if (Field(f, "Expense category").Enabled) throw new Exception("A split still allows an ambiguous parent category.");
+                    if (f.Controls.Find("EntryCategory", true).Single().Enabled) throw new Exception("A split still allows an ambiguous parent category.");
                     foreach (Control c in Tree(f).Where(c => c is NumericUpDown || c is ComboBox)) Visible(c);
                 }, "split-purchase-entry", true);
                 string expenseId = main.Data.Entries.Single().Id;
@@ -176,7 +188,15 @@ internal static class GoalSplitTests
                 ComboBox categoryFilter = Tree(main).OfType<ComboBox>().Single(c => c.Items.Cast<Pick>().Any(p => p.Text == "All categories")); Icons.Choose(categoryFilter, main.Data.Categories[1].Id); Pump();
                 DataGridView entries = Tree(main).OfType<DataGridView>().Single();
                 Check(entries.Rows.Count == 1 && entries.Rows[0].Cells[4].Value.ToString().Contains("400.00") && Tree(main).OfType<Label>().Any(l => l.Text.Contains("Expenses across these results: 400.00 CZK")), "category filtering displays and totals only the selected split share");
-                main.ShowPage(2); Pump(); DataGridView report = Tree(main).OfType<DataGridView>().Single(); DataGridViewRow groceries = report.Rows.Cast<DataGridViewRow>().Single(r => (string)r.Tag == main.Data.Categories[0].Id);
+                main.ShowPage(2); Pump(); DataGridView report = Tree(main).OfType<DataGridView>().Single(); DataGridViewRow groceries = null;
+                while (groceries == null)
+                {
+                    groceries = report.Rows.Cast<DataGridViewRow>().SingleOrDefault(r => (string)r.Tag == main.Data.Categories[0].Id);
+                    if (groceries != null) break;
+                    Button next = Tree(main).OfType<Button>().Single(b => b.Text == "Next");
+                    if (!next.Enabled) throw new Exception("Missing groceries row.");
+                    next.PerformClick(); Pump();
+                }
                 Check(groceries.Cells[1].Value.ToString().Contains("600.00") && groceries.Cells[3].Value.ToString().Contains("200.00"), "Monthly overview budgets and category bars use split shares rather than full purchase amounts");
                 main.ShowPage(3); Pump(); DataGridView yearly = Tree(main).OfType<DataGridView>().Single(); Check(yearly.Rows[Today.Month - 1].Cells[2].Value.ToString().Contains("1,000.00"), "Yearly overview counts the full split purchase only once");
                 main.ShowPage(1); Pump();
@@ -184,10 +204,10 @@ internal static class GoalSplitTests
                 Check(main.Data.Entries.Single().Splits[0].Amount == 600 && Ledger.Balance(main.Data, "bank", Today) == 9000, "cancelling the parent expense discards accepted split-dialog edits");
                 Dialog(main, delegate { Call(main, "EntryEditor", main.Data.Entries.Single(), "Expense"); }, delegate(Form f) { SplitDialog(main, f, 300, 700, null, true, false); }, null, true);
                 Check(main.Data.Entries.Single().Splits[0].Amount == 300 && main.Data.Entries.Count == 1 && Ledger.Balance(main.Data, "bank", Today) == 9000, "editing saved split allocations replaces them without deducting again");
-                main.Commit(data => { while (data.Categories.Count < 20) data.Categories.Add(new Category { Id = Ledger.NewId(), Name = "Category " + data.Categories.Count, Icon = "Other" }); });
-                Dialog(main, delegate { Call(main, "EntryEditor", main.Data.Entries.Single(), "Expense"); }, delegate(Form f) { SplitDialog(main, f, 0, 0, "twenty-split-categories", true, true); }, null, true);
-                Check(main.Data.Entries.Single().Splits.Count == 20 && Ledger.Balance(main.Data, "bank", Today) == 9000, "all twenty category inputs fit without scrolling and can form one correctly balanced purchase");
-                Dialog(main, delegate { Call(main, "EntryEditor", main.Data.Entries.Single(), "Expense"); }, delegate(Form f) { ((Button)Named(f, "ClearPurchaseSplit")).PerformClick(); Icons.Choose((ComboBox)Field(f, "Expense category"), main.Data.Categories[0].Id); }, null, true);
+                main.Commit(data => { while (data.Categories.Count < 100) data.Categories.Add(new Category { Id = Ledger.NewId(), Name = "Category " + data.Categories.Count, Icon = "Other" }); });
+                Dialog(main, delegate { Call(main, "EntryEditor", main.Data.Entries.Single(), "Expense"); }, delegate(Form f) { SplitDialog(main, f, 0, 0, "hundred-split-categories", true, true); }, null, true);
+                Check(main.Data.Entries.Single().Splits.Count == 100 && store.Load().Entries.Single().Splits.Count == 100 && Ledger.Balance(main.Data, "bank", Today) == 9000, "all 100 category inputs fit without scrolling and can form one correctly balanced purchase");
+                Dialog(main, delegate { Call(main, "EntryEditor", main.Data.Entries.Single(), "Expense"); }, delegate(Form f) { ((Button)Named(f, "ClearPurchaseSplit")).PerformClick(); Icons.Choose((ComboBox)f.Controls.Find("EntryCategory", true).Single(), main.Data.Categories[0].Id); }, null, true);
                 Check(!Ledger.HasSplits(main.Data.Entries.Single()) && main.Data.Entries.Single().CategoryId == main.Data.Categories[0].Id && Ledger.Balance(main.Data, "bank", Today) == 9000, "a split can be converted back to one category while preserving the purchase and balance");
                 main.Commit(data => { for (int i = 0; i < 99; i++) { SavingsGoal g = Goal(data); g.Name = "Goal " + i; } });
                 foreach (Size size in new Size[] { new Size(1000, 700), new Size(1320, 930) })

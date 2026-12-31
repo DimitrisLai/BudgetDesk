@@ -35,7 +35,7 @@ internal static class LedgerTests
     }
     static void Main()
     {
-        Test("empty data is valid and starts without invented balances", delegate { BudgetData d = BudgetData.Empty(); Ledger.Validate(d); Equal(0m, Ledger.TotalBalance(d, Today)); Equal(8, d.Categories.Count); });
+        Test("empty data is valid and starts without invented balances", delegate { BudgetData d = BudgetData.Empty(); Ledger.Validate(d); Equal(0m, Ledger.TotalBalance(d, Today)); Equal(20, d.Categories.Count); });
         Test("expenses and income affect only their selected account", delegate {
             BudgetData d = Data(); d.Entries.Add(Entry(d, "Expense", 125.25m, "2026-11-02")); d.Entries.Add(Entry(d, "Income", 400m, "2026-11-03")); Ledger.Validate(d);
             Equal(1274.75m, Ledger.Balance(d, "a", Today)); Equal(500m, Ledger.Balance(d, "b", Today)); Equal(1774.75m, Ledger.TotalBalance(d, Today));
@@ -97,10 +97,10 @@ internal static class LedgerTests
         Test("zero amounts and excessive decimal precision are rejected", delegate { BudgetData d = Data(); var e = Entry(d, "Expense", 0, "2026-11-02"); d.Entries.Add(e); Reject(() => Ledger.Validate(d)); e.Amount = 1.001m; Reject(() => Ledger.Validate(d)); });
         Test("negative balances are allowed and computed accurately", delegate { BudgetData d = Data(); d.Entries.Add(Entry(d, "Expense", 1200, "2026-11-02")); Ledger.Validate(d); Equal(-200m, Ledger.Balance(d, "a", Today)); });
         Test("referenced accounts and categories cannot be deleted", delegate { BudgetData d = Data(); d.Entries.Add(Entry(d, "Expense", 10, "2026-11-02")); Reject(() => Ledger.DeleteAccount(d, "a")); Reject(() => Ledger.DeleteCategory(d, d.Categories[0].Id)); Ledger.DeleteAccount(d, "b"); Equal(1, d.Accounts.Count); });
-        Test("20-account, 20-category and 20-bill limits are enforced", delegate {
+        Test("20-account, 100-category and 20-bill limits are enforced", delegate {
             BudgetData d = Data(); while (d.Accounts.Count < 20) Ledger.AddAccount(d, new Account { Id = Ledger.NewId(), Name = "Account " + d.Accounts.Count, Icon = "Bank", Currency = "CZK", OpeningDate = "2026-01-01" });
             Reject(() => Ledger.AddAccount(d, new Account()));
-            while (d.Categories.Count < 20) Ledger.AddCategory(d, new Category { Id = Ledger.NewId(), Name = "Category " + d.Categories.Count, Icon = "Other" }); Reject(() => Ledger.AddCategory(d, new Category()));
+            while (d.Categories.Count < 100) Ledger.AddCategory(d, new Category { Id = Ledger.NewId(), Name = "Category " + d.Categories.Count, Icon = "Other" }); Reject(() => Ledger.AddCategory(d, new Category()));
             while (d.Bills.Count < 20) { var b = Bill(d, "2026-12-01", "Months", 1); b.Id = Ledger.NewId(); Ledger.AddBill(d, b); } Reject(() => Ledger.AddBill(d, new RecurringBill())); Ledger.Validate(d);
         });
         Test("malformed backups and future schema versions are rejected", delegate { Reject(() => BudgetStore.Parse("not-json")); var d = Data(); d.SchemaVersion = Ledger.CurrentSchemaVersion + 1; Reject(() => BudgetStore.Parse(BudgetStore.Serialize(d))); Reject(() => BudgetStore.Parse("{}")); });

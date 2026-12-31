@@ -27,6 +27,13 @@ namespace BudgetDesk
             string[] values;
             return Translations.TryGetValue(english, out values) ? values[Language == "el" ? 0 : 1] : english;
         }
+        internal static IEnumerable<string> Variants(string key)
+        {
+            yield return key;
+            string[] values;
+            if (Translations.TryGetValue(key, out values))
+                foreach (string value in values) yield return value;
+        }
         internal static string Format(string english, params object[] args)
         { return String.Format(Culture, Get(english), args); }
 
@@ -212,7 +219,7 @@ namespace BudgetDesk
             { "A date must be between 1900 and 2199 (yyyy-MM-dd).", new[] { "Η ημερομηνία πρέπει να είναι μεταξύ 1900 και 2199 (yyyy-MM-dd).", "Datum musí být mezi roky 1900 a 2199 (yyyy-MM-dd)." } },
             { "A goal's saved amount cannot be negative.", new[] { "Το αποταμιευμένο ποσό πρέπει να είναι μηδέν ή θετικό.", "Naspořená částka nesmí být záporná." } },
             { "A recorded one-off plan must be an expense with its original due date.", new[] { "Το εξοφλημένο εφάπαξ σχέδιο χρειάζεται καταχώριση εξόδου και αρχική λήξη.", "Zaúčtovaný jednorázový plán musí mít výdaj s původním termínem." } },
-            { "A split needs 2 to 20 categories. Use one category for an ordinary expense.", new[] { "Ο επιμερισμός χρειάζεται 2 έως 20 κατηγορίες. Για απλό έξοδο διάλεξε μία.", "Rozdělení vyžaduje 2 až 20 kategorií. Pro běžný výdaj zvolte jednu." } },
+            { "A split needs 2 to 100 categories. Use one category for an ordinary expense.", new[] { "Ο επιμερισμός χρειάζεται 2 έως 100 κατηγορίες. Για απλό έξοδο διάλεξε μία.", "Rozdělení vyžaduje 2 až 100 kategorií. Pro běžný výdaj zvolte jednu." } },
             { "A split template needs a fixed expense total.", new[] { "Το πρότυπο επιμερισμού απαιτεί σταθερό συνολικό έξοδο.", "Rozdělená šablona vyžaduje pevnou celkovou částku výdaje." } },
             { "ACCOUNT", new[] { "ΛΟΓΑΡΙΑΣΜΟΣ", "ÚČET" } },
             { "ALL ONE-OFF PLANS", new[] { "ΕΦΑΠΑΞ ΣΧΕΔΙΑ", "JEDNORÁZOVÉ PLÁNY" } },
@@ -266,6 +273,25 @@ namespace BudgetDesk
             { "Backup restored. Automatic due payments will be checked when this window closes.", new[] { "Το αντίγραφο επανήλθε. Με το κλείσιμο του παραθύρου θα ελεγχθούν οι εκκρεμείς πληρωμές.", "Záloha byla obnovena. Po zavření tohoto okna se zkontrolují splatné automatické platby." } },
             { "Bag", new[] { "Τσάντα", "Taška" } },
             { "Bank", new[] { "Τράπεζα", "Banka" } },
+            { "Charity", new[] { "Φιλανθρωπία", "Charita" } },
+            { "Gas / Fuel", new[] { "Καύσιμα", "Pohonné hmoty" } },
+            { "Car Expenses", new[] { "Έξοδα αυτοκινήτου", "Náklady na auto" } },
+            { "Parking", new[] { "Στάθμευση", "Parkování" } },
+            { "Clothing", new[] { "Ρούχα", "Oblečení" } },
+            { "Holidays", new[] { "Διακοπές", "Dovolená" } },
+            { "Gifts", new[] { "Δώρα", "Dárky" } },
+            { "Sports", new[] { "Αθλητισμός", "Sport" } },
+            { "Postage & Delivery", new[] { "Ταχυδρομικά & μεταφορικά", "Poštovné a doprava" } },
+            { "Fuel", new[] { "Αντλία καυσίμων", "Čerpací stanice" } },
+            { "Repairs", new[] { "Επισκευές", "Opravy" } },
+            { "Shirt", new[] { "Μπλούζα", "Tričko" } },
+            { "Books", new[] { "Βιβλία", "Knihy" } },
+            { "Holiday", new[] { "Ήλιος", "Slunce" } },
+            { "Present", new[] { "Πακέτο δώρου", "Dárkový balíček" } },
+            { "Football", new[] { "Ποδόσφαιρο", "Fotbal" } },
+            { "Paw", new[] { "Πατούσα", "Tlapka" } },
+            { "Wi-Fi", new[] { "Wi-Fi", "Wi-Fi" } },
+            { "Delivery", new[] { "Παράδοση", "Doručení" } },
             { "Basket", new[] { "Καλάθι", "Košík" } },
             { "Between accounts", new[] { "Μεταξύ λογαριασμών", "Mezi účty" } },
             { "Bills", new[] { "Λογαριασμοί", "Složenky" } },
@@ -620,7 +646,7 @@ namespace BudgetDesk
             { "Unknown entry type.", new[] { "Άγνωστος τύπος κίνησης.", "Neznámý typ záznamu." } },
             { "Unknown payment interval.", new[] { "Άγνωστο διάστημα πληρωμής.", "Neznámý interval plateb." } },
             { "Unpaid one-off plans: ", new[] { "Εκκρεμή εφάπαξ: ", "Neuhrazené jednorázové plány: " } },
-            { "Up to 20 categories. Optional budgets apply to each month.", new[] { "Έως 20 κατηγορίες. Τα προαιρετικά όρια ισχύουν ανά μήνα.", "Až 20 kategorií. Volitelné rozpočty platí pro jednotlivé měsíce." } },
+            { "Up to 100 categories. Optional budgets apply to each month.", new[] { "Έως 100 κατηγορίες. Τα προαιρετικά όρια ισχύουν ανά μήνα.", "Až 100 kategorií. Volitelné rozpočty platí pro jednotlivé měsíce." } },
             { "Use a different name for each account.", new[] { "Κάθε λογαριασμός χρειάζεται διαφορετικό όνομα.", "Každý účet musí mít jiný název." } },
             { "Use a different name for each category.", new[] { "Κάθε κατηγορία χρειάζεται διαφορετικό όνομα.", "Každá kategorie musí mít jiný název." } },
             { "Use a different name for each payee.", new[] { "Δώσε διαφορετικό όνομα σε κάθε δικαιούχο.", "Každý příjemce musí mít jiné jméno." } },
@@ -632,7 +658,7 @@ namespace BudgetDesk
             { "Use each split category once.", new[] { "Χρησιμοποίησε κάθε κατηγορία μία φορά.", "Každou kategorii použijte jen jednou." } },
             { "Use split", new[] { "Χρήση επιμερισμού", "Použít rozdělení" } },
             { "Use template", new[] { "Χρήση προτύπου", "Použít šablonu" } },
-            { "Version 1 supports up to 20 accounts, 20 categories and 20 recurring payments.", new[] { "Το όριο είναι 20 λογαριασμοί, 20 κατηγορίες και 20 πάγιες πληρωμές.", "Limit je 20 účtů, 20 kategorií a 20 pravidelných plateb." } },
+            { "You can have up to 20 accounts, 100 categories and 20 recurring payments.", new[] { "Το όριο είναι 20 λογαριασμοί, 100 κατηγορίες και 20 πάγιες πληρωμές.", "Limit je 20 účtů, 100 kategorií a 20 pravidelných plateb." } },
             { "Wallet", new[] { "Πορτοφόλι", "Peněženka" } },
             { "Weeks", new[] { "Εβδομάδες", "Týdny" } },
             { "Work", new[] { "Εργασία", "Práce" } },
@@ -643,7 +669,7 @@ namespace BudgetDesk
             { "Yearly overview", new[] { "Ετήσια εικόνα", "Roční přehled" } },
             { "Years", new[] { "Έτη", "Roky" } },
             { "You already have 20 accounts.", new[] { "Έχεις ήδη 20 λογαριασμούς.", "Už máte 20 účtů." } },
-            { "You already have 20 categories.", new[] { "Έχεις ήδη 20 κατηγορίες.", "Už máte 20 kategorií." } },
+            { "You already have 100 categories.", new[] { "Έχεις ήδη 100 κατηγορίες.", "Už máte 100 kategorií." } },
             { "You already have 20 recurring payments.", new[] { "Έχεις ήδη 20 πάγιες πληρωμές.", "Už máte 20 pravidelných plateb." } },
             { "Your accounts", new[] { "Οι λογαριασμοί σου", "Vaše účty" } },
             { "Your goals", new[] { "Οι στόχοι σου", "Vaše cíle" } },

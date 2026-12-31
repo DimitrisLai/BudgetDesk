@@ -12,9 +12,9 @@ using System.Runtime.CompilerServices;
 [assembly: AssemblyDescription("Offline personal accounts, recurring payments and daily expenses")]
 [assembly: AssemblyCompany("Dimitris L.")]
 [assembly: AssemblyProduct("BudgetDesk")]
-[assembly: AssemblyInformationalVersion("2.026.3 Final")]
-[assembly: AssemblyVersion("2.26.3.0")]
-[assembly: AssemblyFileVersion("2.26.3.0")]
+[assembly: AssemblyInformationalVersion("2.026.4 Final")]
+[assembly: AssemblyVersion("2.26.4.0")]
+[assembly: AssemblyFileVersion("2.26.4.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.5", FrameworkDisplayName = ".NET Framework 4.5")]
 
 namespace BudgetDesk

@@ -112,7 +112,7 @@ internal static class UiSmokeTests
                 Check(Ledger.Balance(main.Data, bank, DateTime.Today) == 9700m && main.Data.Entries.Count == 1, "editing an expense replaces its balance effect");
                 Dialog("EntryEditor", new object[] { null, "Income" }, delegate(Form f) {
                     Field(f, "Description").Text = "Pay"; ((NumericUpDown)f.Controls.Find("EntryAmount", true).Single()).Value = 1000m;
-                    Check(!Field(f, "Expense category").Enabled, "income form disables expense category");
+                    Check(!f.Controls.Find("EntryCategory", true).Single().Enabled, "income form disables expense category");
                 }, null, true);
                 Check(Ledger.Balance(main.Data, bank, DateTime.Today) == 10700m, "income form credits its selected account");
                 Dialog("EntryEditor", new object[] { null, "Transfer" }, delegate(Form f) {
@@ -135,7 +135,7 @@ internal static class UiSmokeTests
                 Dialog("CategoryEditor", new object[] { null, main }, delegate(Form f) {
                     Field(f, "Category name").Text = "Hobbies"; ((NumericUpDown)Field(f, "Monthly budget (CZK)")).Value = 1500m;
                 }, "new-category", true);
-                Check(main.Data.Categories.Count == 9 && main.Data.Categories.Last().MonthlyBudgetCzk == 1500m, "category form saves its optional monthly budget");
+                Check(main.Data.Categories.Count == 21 && main.Data.Categories.Last().MonthlyBudgetCzk == 1500m, "category form saves its optional monthly budget");
                 Dialog("Settings", new object[0], delegate(Form f) {
                     ((NumericUpDown)Field(f, "1 EUR = CZK")).Value = 25m;
                 }, "settings", true);

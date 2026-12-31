@@ -294,10 +294,12 @@ internal static class FinalTests
     static void LimitsRestore()
     {
         var d=Open("06-Limits");
-        Check(d.Accounts.Count==20 && d.Categories.Count==20 && d.Bills.Count==20,"134 full sample");
+        Check(d.Accounts.Count==20 && d.Categories.Count==32 && d.Bills.Count==20,"134 full sample");
         Deny(()=>Ledger.AddAccount(d,new Account()),"135 account 21");
         Deny(()=>Ledger.AddBill(d,new RecurringBill()),"135 rule 21");
-        Deny(()=>Ledger.AddCategory(d,new Category()),"135 category 21");
+        while (d.Categories.Count < 100) Ledger.AddCategory(d,new Category { Id=Ledger.NewId(), Name="Extra "+d.Categories.Count, Icon="Other" });
+        Ledger.Validate(d);
+        Deny(()=>Ledger.AddCategory(d,new Category()),"135 category 101");
         Csv("allrows",BudgetStore.SearchCsv(d,new EntrySearch{Text="ROW-"}),60);
         Check(Ledger.SearchEntries(d,new EntrySearch{Text="ROW-045"}).Single().Amount==45,"138 search past first page");
         Check(new AccountReferences(d,"B").BlockingCount==80 && Ledger.TotalBalance(d,day)==8170,"139 80 links with total 8170");
