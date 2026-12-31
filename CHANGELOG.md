@@ -1,5 +1,15 @@
 # Budget Desk — changelog
 
+## 2.026.5 Final · 31 December 2026
+
+- Group equivalent midnight transfers in term deposit history and keep unknown times blank in saved entries.
+- Check expanded UTF-8 JSON against one 40 MiB cap. Validate reporting rates and combined values before replacing a budget.
+- Pin a verified original outside the 20 rotating snapshots when migrating, activating Windows protection or crossing 20 categories.
+- Request consent per folder before opening records or posting scheduled payments. Offer Windows profile protection, a portable JSON export and withdrawal under Privacy.
+- Keep CUSTOM DATA on language and theme changes. Limit automatic logs, omit raw exception messages and update the privacy policy and manuals in three languages.
+
+[Upgrade instructions](RELEASE-NOTES.md) · [Recovery plan](UPGRADE-RECOVERY.md)
+
 ## 2.026.4 Final · 31 December 2026
 
 - Create and select a category from a draft expense. Keep its payee, amount, description and account in place.
@@ -7,7 +17,7 @@
 - Split one receipt across up to five tabs of 20 categories. Preserve saved allocations, transaction links and the original order of shares.
 - Update the English, Greek and Czech offline manuals. Keep a backup before updating because versions through 2.026.3 accept only 20 categories.
 
-[Upgrade instructions and examples](RELEASE-NOTES.md)
+[2.026.4 instructions and examples](https://github.com/DimitrisLai/BudgetDesk/releases/tag/v2.26.4)
 
 ## 2.026.3 Final · 31 December 2026
 

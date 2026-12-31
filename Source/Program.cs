@@ -12,9 +12,9 @@ using System.Runtime.CompilerServices;
 [assembly: AssemblyDescription("Offline personal accounts, recurring payments and daily expenses")]
 [assembly: AssemblyCompany("Dimitris L.")]
 [assembly: AssemblyProduct("BudgetDesk")]
-[assembly: AssemblyInformationalVersion("2.026.4 Final")]
-[assembly: AssemblyVersion("2.26.4.0")]
-[assembly: AssemblyFileVersion("2.26.4.0")]
+[assembly: AssemblyInformationalVersion("2.026.5 Final")]
+[assembly: AssemblyVersion("2.26.5.0")]
+[assembly: AssemblyFileVersion("2.26.5.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.5", FrameworkDisplayName = ".NET Framework 4.5")]
 
 namespace BudgetDesk
@@ -91,8 +91,11 @@ namespace BudgetDesk
                     }
                     using (writer)
                     {
+                        var store = new BudgetStore(folder);
+                        StartupDiagnostics.Stage("Privacy choice");
+                        if (!PrivacyConsent.Authorize(store, locked => PrivacyConsent.Ask(store, locked))) return 0;
                         StartupDiagnostics.Stage("Load saved budget");
-                        BudgetStore store = new BudgetStore(folder); BudgetData data;
+                        BudgetData data;
                         if (demo && !File.Exists(store.FilePath)) { data = Ledger.Demo(DateTime.Today); store.Save(data); }
                         else
                         {
@@ -111,9 +114,8 @@ namespace BudgetDesk
                             }
                         }
                         StartupDiagnostics.Stage("Build main window");
-                        using (MainForm form = new MainForm(store, data, demo))
+                        using (MainForm form = new MainForm(store, data, demo, customData != null))
                         {
-                            if (!demo && customData != null) form.Text += "  |  CUSTOM DATA";
                             form.Shown += delegate { StartupDiagnostics.Stage("Window shown"); };
                             StartupDiagnostics.Stage("Open main window");
                             Application.Run(form);

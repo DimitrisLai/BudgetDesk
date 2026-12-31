@@ -1,6 +1,6 @@
-# BudgetDesk 2.026.4 Final — Windows smoke-test checklist
+# BudgetDesk 2.026.5 Final — Windows smoke-test checklist
 
-Export a JSON backup before updating. Open BudgetDesk.exe and compare your existing balances, allowing for automatic entries that fell due while the app was closed. For all edits, deletions and restore tests use **Support/Test-Sandbox.cmd**. Look for **CUSTOM DATA** in the window title. The sandbox stores its own budget in `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.4`. See the [release notes](RELEASE-NOTES.md) for examples and the upgrade steps.
+Export a JSON backup before updating. Open BudgetDesk.exe and compare your existing balances, allowing for automatic entries that fell due while the app was closed. For all edits, deletions and restore tests use **Support/Test-Sandbox.cmd**. Look for **CUSTOM DATA** in the window title. The sandbox stores its own budget in `%LOCALAPPDATA%\BudgetDesk\Manual-Tests-2.26.5`. See the [release notes](RELEASE-NOTES.md) for examples and the upgrade steps.
 
 - [ ] Existing accounts, bank order, balances, entries, plans and savings goals load correctly.
 - [ ] Select a bank account with 10,000 CZK as the funding source for a new 4,000 CZK deposit. The account, deposit and combined balances should read 6,000, 4,000 and 10,000 CZK. Return part before maturity and the rest at maturity. Confirm the transfers appear once in history and leave income and expenses unchanged.
@@ -32,3 +32,11 @@ If something fails, note the step, what you entered and what happened. For launc
 - [ ] Select an account with too little money. Check the displayed amount and starting date. Switch back to Existing deposit balance and confirm the debit disappears.
 - [ ] Correct one incoming transfer on a deposit with several transfers. Verify both balances and check that the other amounts and dates are intact.
 - [ ] Cancel Delete and verify the history. Then confirm deletion of a test deposit, compare the account balances with the preview and verify its transfers are gone. Confirm unrelated deposits are intact.
+
+
+## Privacy and upgrades in 2.026.5
+
+- [ ] Exit the first-run notice in the sandbox. Confirm that no due entries are posted and the choice appears again. Repeat for all languages.
+- [ ] Select Windows protection. Check the CUSTOM DATA marker through language and theme changes. Export readable JSON and restore into a separate test profile.
+- [ ] Withdraw consent under Privacy. Check that the app exits, the next launch prompts again and the protected file stays protected.
+- [ ] Follow the [recovery and Store test plan](UPGRADE-RECOVERY.md) with synthetic data before any Store deployment.

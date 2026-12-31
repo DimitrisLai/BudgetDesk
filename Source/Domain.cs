@@ -331,7 +331,8 @@ namespace BudgetDesk
             Require(Currencies.Contains(d.BaseCurrency) && d.Rates.ContainsKey(d.BaseCurrency), "Add an exchange rate for your reporting currency.");
             Require(d.Rates.ContainsKey("CZK") && d.Rates["CZK"] == 1m, "The CZK reference rate must be 1.");
             foreach (var rate in d.Rates)
-                Require(Currencies.Contains(rate.Key) && rate.Value > 0 && rate.Value <= 1000000m, "Exchange rates must be positive and use supported currencies.");
+                Require(Currencies.Contains(rate.Key) && rate.Value >= 0.000001m && rate.Value <= 1000000m &&
+                    Decimal.Round(rate.Value, 6) == rate.Value, "Use a supported rate from 0.000001 to 1000000 with at most six decimal places.");
             Unique(d.AllAccounts.Select(a => a.Id), "account");
             Unique(d.Categories.Select(c => c.Id), "category");
             Unique(d.Entries.Select(e => e.Id), "entry");
@@ -456,6 +457,29 @@ namespace BudgetDesk
             }
             Require(d.ProcessedOccurrences.All(x => !String.IsNullOrWhiteSpace(x) && x.Length <= 160), "Invalid payment history.");
             Require(d.ProcessedOccurrences.Distinct().Count() == d.ProcessedOccurrences.Count, "Duplicate recurring payment history.");
+            ValidateReportingRange(d);
+        }
+
+        // Bound absolute CZK values so a subtotal (even with offsetting income and
+        // expenses) fits both the CZK accumulator and the reporting currency.
+        private static void ValidateReportingRange(BudgetData d)
+        {
+            decimal basis = Rate(d, d.BaseCurrency);
+            if (basis >= 0.001m) return; // file and per-amount limits already bound this case
+            var rates = d.AllAccounts.ToDictionary(a => a.Id, a => Rate(d, a.Currency));
+            decimal remaining = (Decimal.MaxValue / 2m) * basis;
+            Action<decimal> include = delegate(decimal czk) {
+                Require(czk <= remaining, "The combined amounts are too large for this reporting exchange rate.");
+                remaining -= czk;
+            };
+            foreach (Account a in d.AllAccounts) include(Math.Abs(a.OpeningBalance) * rates[a.Id]);
+            foreach (Entry e in d.Entries)
+            {
+                include(AccountAmount(e.Amount, e.ExchangeRate) * Math.Max(rates[e.AccountId], e.RateToCzk));
+                if (e.Kind == "Transfer") include(e.ReceivedAmount * rates[e.ToAccountId]);
+            }
+            foreach (PlannedExpense p in d.PlannedExpenses) include(AccountAmount(p.Amount, p.ExchangeRate) * rates[p.AccountId]);
+            foreach (RecurringBill b in d.Bills) include(AccountAmount(b.Amount, b.ExchangeRate) * rates[b.AccountId]);
         }
 
         public static decimal Rate(BudgetData d, string currency)
@@ -464,7 +488,10 @@ namespace BudgetDesk
             return d.Rates[currency];
         }
         public static decimal ToBase(BudgetData d, decimal amount, string currency)
-        { return amount * Rate(d, currency) / Rate(d, d.BaseCurrency); }
+        {
+            try { return amount * Rate(d, currency) / Rate(d, d.BaseCurrency); }
+            catch (ArithmeticException) { throw new BudgetException("The combined amounts are too large for this reporting exchange rate."); }
+        }
         public static decimal EntryInBase(BudgetData d, Entry e)
         { return new ReportingRows(d, d.Entries).Amount(e); }
         public static bool HasSplits(Entry e) { return e.Splits != null && e.Splits.Count > 0; }
@@ -573,7 +600,7 @@ namespace BudgetDesk
             var transfers = d.Entries.Where(e => e.Kind == "Transfer" &&
                 e.AccountId != excludingAccount && e.ToAccountId != excludingAccount &&
                 (balances.ContainsKey(e.AccountId) || balances.ContainsKey(e.ToAccountId)));
-            foreach (var moment in transfers.GroupBy(e => e.Date + " " + e.Time).OrderBy(group => group.Key, StringComparer.Ordinal))
+            foreach (var moment in transfers.GroupBy(e => Moment(e.Date, e.Time)).OrderBy(group => group.Key))
             {
                 var touched = new HashSet<string>();
                 foreach (var entry in moment)
@@ -588,7 +615,7 @@ namespace BudgetDesk
                 {
                     if (excludingAccount == null) return "A term deposit cannot have a negative balance.";
                     return UiText.Format("Deleting these transfers would overdraw {0} on {1}. Review its transfers in Daily expenses → Search all history.",
-                        d.TermDeposits.First(t => t.Id == overdrawn).Name, moment.Key.Trim());
+                        d.TermDeposits.First(t => t.Id == overdrawn).Name, moment.Key.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 }
             }
             return null;

@@ -1,8 +1,16 @@
-BUDGET DESK 2.026.4 Final — WINDOWS
+BUDGET DESK 2.026.5 Final — WINDOWS
 
 Updating? First export a JSON backup in the old app under Settings & backup,
 then close it. Extract the entire new ZIP to a new folder.
 Open BudgetDesk.exe in the BudgetDesk folder. Keep its .config file beside it.
+
+First launch asks for a local data choice. Exit leaves your budget unchanged.
+Choose Windows protection to tie new saves to this profile, or readable JSON.
+Export original JSON before conversion. Keep an updated portable JSON separately.
+Exports, older backups and original Recovery copies may be readable.
+Privacy withdraws consent and closes the app. It leaves files in place.
+Startup attempts to write a technical report each time. See Support/PRIVACY.md.
+See Support/UPGRADE-RECOVERY.md before rolling back or replacing your data.
 
 Manuals/English.pdf or .html       English user manual
 Manuals/Cesky.pdf or .html         Česká uživatelská příručka

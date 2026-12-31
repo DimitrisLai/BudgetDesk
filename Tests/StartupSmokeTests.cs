@@ -18,6 +18,9 @@ internal static class StartupSmokeTests
         string folder = Path.Combine(root, mode);
         Directory.CreateDirectory(folder);
         string data = Path.Combine(folder, "data");
+        // This temporary profile is synthetic. Test the consent dialog separately in PatchTests.
+        Directory.CreateDirectory(data);
+        BudgetDesk.PrivacyConsent.Record(data, mode == "demo");
         string capture = Path.Combine(folder, "unused-capture");
         string log = Path.Combine(folder, "startup.txt");
         if (mode == "log-fallback")

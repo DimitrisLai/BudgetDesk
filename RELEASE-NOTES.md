@@ -1,34 +1,33 @@
-# BudgetDesk 2.026.4 Final
+# BudgetDesk 2.026.5 Final
 
-[**Download for Windows**](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.4/BudgetDesk_v2.26.4_Windows.zip) · [SHA-256](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.4/SHA256SUMS.txt) · [Οδηγίες στα ελληνικά](https://github.com/DimitrisLai/BudgetDesk/blob/v2.26.4/START-HERE-EL.md)
-
-## Expense categories
-
-- In **Daily expenses → + Expense**, click **+** beside **Expense category**. Enter a name, choose one of **36 icons** and optionally set a monthly budget. Save to select it immediately. The payee, amount and other fields stay filled in. The new category is saved separately, even if you later cancel the expense.
-- New budgets start with **20 categories**. The 12 additions are **Charity, Gas / Fuel, Car Expenses, Parking, Clothing, Education, Holidays, Gifts, Sports, Pets, Internet** and **Postage & Delivery**. When opening an existing budget, BudgetDesk adds missing categories once. It checks English, Greek and Czech names and common alternatives such as Gas and Fuel. Existing categories retain their names, budgets and transaction links.
-- Manage up to **100 categories** under **Daily expenses → Categories**. Choose **Edit selected** to rename a category or remove an unused one. Type the first letter to jump through a picker.
-- **Split purchase** shows up to 20 categories per tab. Amounts on every tab count toward one receipt and one charge. The limits for regular accounts and recurring payments remain 20 each.
+[**Download for Windows**](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.5/BudgetDesk_v2.26.5_Windows.zip) · [SHA-256](https://github.com/DimitrisLai/BudgetDesk/releases/download/v2.26.5/SHA256SUMS.txt) · [Ελληνικές οδηγίες](https://github.com/DimitrisLai/BudgetDesk/blob/v2.26.5/START-HERE-EL.md) · [Privacy / Απόρρητο / Soukromí](https://github.com/DimitrisLai/BudgetDesk/blob/v2.26.5/PRIVACY.md)
 
 ## Update safely
 
-1. In your current version, use **Settings & backup → Export backup**. Save the JSON separately and close every copy of BudgetDesk.
-2. Extract **BudgetDesk_v2.26.4_Windows.zip** into a new writable folder. Open **BudgetDesk.exe** with its configuration file beside it. GitHub’s automatic source archives are for developers.
-3. Final opens the existing stable budget in `%LOCALAPPDATA%\BudgetDesk\Data`. Compare balances and recent payments. Automatic entries that came due while the app was closed can appear on opening.
+1. Export a separate JSON backup from the current app, close it and extract the entire Windows ZIP to a new folder. Open **BudgetDesk.exe** with its configuration beside it. The standalone app reuses your normal local folder. A routine update needs no import.
+2. On first opening a folder you can export the original or exit before processing. Choose **Windows protection** for new saves tied to your current Windows profile or **readable JSON** without app encryption. **Privacy** lets you withdraw consent and close. Existing protected files stay protected.
+3. Check balances, recent entries and automatic payments. Keep a fresh portable JSON export outside the app folder. Protect it separately. Manual JSON and CSV exports, previous backups and original recovery copies can be readable. Restore replaces the open budget, including later changes. Test in **Support/Test-Sandbox.cmd** first.
 
-The data folder and schema 8 are unchanged. No import is needed when updating from 2.026.3 Final under the same Windows account. Keep your original JSON backup. **Older versions cannot open a budget with more than 20 categories.** The 2.026.3 RC1 sandbox remains separate.
+## Fixes and safeguards
 
-## Verification
+- Missing times and explicit midnight now count together in term deposit history. A withdrawal that really happened before funding is still rejected.
+- Adding starter categories could make a previously valid budget exceed the old 32 MiB cap. BudgetDesk now checks the expanded UTF-8 JSON against the same 40 MiB limit for reading, saving, export and restore.
+- Unsupported rates and unsafe reporting totals fail validation before replacement. Reporting rates must be between 0.000001 and 1000000 with at most six decimal places.
+- A verified original is kept under **Recovery** when first replacing a file for migration, conversion to Windows protection or crossing 20 categories. It remains separate from the 20 rotating backups. This cannot recover an original that was already removed by a previous version.
+- Every launch attempts a local technical report. Automatic reports normally rotate after 20. Raw exception messages and stack traces are omitted. **CUSTOM DATA** stays visible after theme and language changes.
 
-The Windows package includes the source, three illustrated offline manuals, synthetic examples, per-file checksums and test logs. See **Support/Tests/Windows-CI-summary.txt** for the release build and executable hash. Run **Support/Check-Windows.cmd** to repeat the 21 suites locally. The EXE is unsigned. Keep normal protection enabled.
+Older versions cannot read protected files. Versions through 2.026.3 cannot read more than 20 categories. Avoid downgrading. Keep a copy with your latest transactions alongside your pre-update backup. [Recovery and verification](https://github.com/DimitrisLai/BudgetDesk/blob/v2.26.5/UPGRADE-RECOVERY.md)
+
+This is the standalone GitHub build. Its Windows executable is unsigned. Microsoft Store upgrade checks remain separate.
 
 ## Ελληνικά
 
-Στο **Νέο έξοδο** πάτησε το **+** δίπλα στην **Κατηγορία εξόδου**. Γράψε όνομα, διάλεξε ένα από τα 36 εικονίδια και βάλε μηνιαίο όριο αν θέλεις. Η νέα κατηγορία επιλέγεται αμέσως και η φόρμα κρατά όσα έγραψες. Μπορείς να έχεις έως 100 κατηγορίες. Οι 12 νέες επιλογές περιλαμβάνουν καύσιμα, έξοδα αυτοκινήτου, φιλανθρωπία και μεταφορικά. Ο επιμερισμός αθροίζει όλες τις καρτέλες.
+Πρώτα εξήγαγε αντίγραφο JSON και κλείσε την παλιά εφαρμογή. Αποσυμπίεσε όλο το ZIP σε νέο φάκελο και άνοιξε το **BudgetDesk.exe**. Η κανονική αναβάθμιση βρίσκει τον υπάρχοντα προϋπολογισμό. Στην πρώτη εκκίνηση διάλεξε προστασία μέσω του προφίλ Windows ή αναγνώσιμο JSON. Κράτησε χωριστά και μια πρόσφατη εξαγωγή JSON για μεταφορά σε άλλο υπολογιστή. Οι εξαγωγές και τα παλιά αντίγραφα μπορεί να διαβάζονται ελεύθερα.
 
-Κράτησε αντίγραφο JSON και κλείσε την προηγούμενη έκδοση. Κάνε εξαγωγή του ZIP σε νέο φάκελο. Η 2.026.4 Final ανοίγει αυτόματα τον κανονικό προϋπολογισμό. Οι παλιότερες εκδόσεις δεν ανοίγουν προϋπολογισμό με πάνω από 20 κατηγορίες.
+Διορθώθηκαν ο έλεγχος ώρας στις προθεσμιακές, το όριο μεγέθους μετά την προσθήκη κατηγοριών, οι ακραίες ισοτιμίες, η περιγραφή και το περιεχόμενο των διαγνωστικών και η ένδειξη CUSTOM DATA. Το αρχικό αντίγραφο μετατροπής διατηρείται χωριστά στο **Recovery**. Η επαναφορά παλιού αντιγράφου αντικαθιστά και τις νεότερες κινήσεις.
 
 ## Česky
 
-U pole **Kategorie výdaje** klikněte na **+**. Zadejte název, vyberte jednu z 36 ikon a případně měsíční rozpočet. Po uložení se nová kategorie vybere a vyplněné údaje zůstanou ve formuláři. Můžete mít až 100 kategorií. Mezi 12 novými najdete také pohonné hmoty, náklady na auto, charitu a poštovné. Rozdělení nákupu sčítá částky ze všech karet.
+Nejdříve exportujte zálohu JSON a zavřete starší verzi. Celý ZIP rozbalte do nové složky a otevřete **BudgetDesk.exe**. Běžná aktualizace najde původní rozpočet. Při prvním spuštění vyberte ochranu pomocí profilu Windows nebo čitelný JSON. Uložte si také aktuální samostatný export JSON pro přenos na jiný počítač. Exporty a starší kopie mohou být čitelné.
 
-Před aktualizací uložte zálohu JSON a zavřete starší verzi. Rozbalte celý ZIP do nové složky. Verze 2.026.4 Final otevře běžný rozpočet automaticky. Starší verze neotevřou rozpočet s více než 20 kategoriemi.
+Opravili jsme kontrolu času u termínovaných vkladů, limit velikosti po doplnění kategorií, kontrolu extrémních kurzů, popis a rozsah diagnostiky i označení CUSTOM DATA. Původní kopie před převodem zůstává zvlášť ve složce **Recovery**. Obnovením staré zálohy přepíšete i novější záznamy.

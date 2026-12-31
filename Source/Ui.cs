@@ -223,7 +223,7 @@ namespace BudgetDesk
     {
         public BudgetData Data { get; private set; }
         public BudgetStore Store { get; private set; }
-        private readonly bool demo;
+        private readonly bool demo, customData;
         private Panel pageHost;
         private Button[] tabs;
         private Label status;
@@ -250,8 +250,11 @@ namespace BudgetDesk
         private Label filteredTotal;
         private bool reportingTimerError, checkingDue;
 
-        public MainForm(BudgetStore store, BudgetData data, bool isDemo)
+        public MainForm(BudgetStore store, BudgetData data, bool isDemo) : this(store, data, isDemo, false) { }
+
+        internal MainForm(BudgetStore store, BudgetData data, bool isDemo, bool isCustomData)
         {
+            customData = isCustomData;
             Store = store; Data = data; demo = isDemo;
             MinimumSize = new Size(1000, 700);
             Rectangle workingArea = Screen.PrimaryScreen.WorkingArea;
@@ -269,7 +272,7 @@ namespace BudgetDesk
             UiText.Language = Data.Language; Theme.Dark = Data.Appearance == "dark";
             refreshPageLayout = null; currentPage = null;
             if (Controls.Count > 0) Controls[0].Dispose();
-            Text = "BudgetDesk 2.026.4 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "");
+            Text = "BudgetDesk 2.026.5 Final" + (demo ? UiText.Get("  |  DEMO DATA") : "") + (customData ? "  |  CUSTOM DATA" : "");
             BackColor = Theme.Canvas;
             Font = Theme.Font(10, false); ForeColor = Theme.Ink; AutoScaleMode = AutoScaleMode.Dpi;
             TableLayoutPanel shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(26, 8, 26, 8), Margin = new Padding(0) };
@@ -277,15 +280,31 @@ namespace BudgetDesk
             shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-            TableLayoutPanel header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0) };
+            TableLayoutPanel header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = new Padding(0) };
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 192));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 135));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 198));
             Label title = Theme.Label("BudgetDesk" + (demo ? UiText.Get("   /   DEMO") : ""), 24, true, Theme.Ink);
             header.Controls.Add(title, 0, 0);
             header.Controls.Add(Theme.Label(DateTime.Today.ToString("ddd, d MMM yyyy", UiText.Culture), 10, false, Theme.Muted), 1, 0);
             Button settings = Theme.Button(UiText.Get("Settings & backup"), false); settings.Name = "SettingsBackup"; settings.Anchor = AnchorStyles.Right;
-            settings.Click += delegate { Settings(); }; header.Controls.Add(settings, 2, 0); shell.Controls.Add(header, 0, 0);
+            Button privacy = Theme.Button(UiText.Get("Privacy"), false);
+            privacy.Name = "PrivacyChoice"; privacy.Anchor = AnchorStyles.Right;
+            privacy.Click += delegate {
+                clock.Stop();
+                try
+                {
+                    string mode = Store.ProtectWrites ? UiText.Get("Windows protection") : UiText.Get("Readable JSON");
+                    if (!Confirm(mode + "\n\n" + UiText.Get("Withdraw consent and close BudgetDesk? Your files will stay in place. You will be asked again before the next use. Protected files still need the original Windows profile."))) return;
+                    File.Delete(PrivacyConsent.ReceiptPath(Store.Folder));
+                    Close();
+                }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, UiText.Get("Privacy")); }
+                finally { if (!IsDisposed && !Disposing) ArmClock(); }
+            };
+            header.Controls.Add(privacy, 2, 0);
+            settings.Click += delegate { Settings(); }; header.Controls.Add(settings, 3, 0); shell.Controls.Add(header, 0, 0);
             string[] labels = { "Accounts & bills", "Daily expenses", "Monthly overview", "Yearly overview", "Savings goals", "Term deposits" };
             // Page IDs stay stable for existing navigation and the month drill-down.
             int[] order = { 0, DepositsPageId, 1, 2, 3, 4 };
@@ -371,7 +390,7 @@ namespace BudgetDesk
                 }
                 else
                 {
-                    if (initial && !File.Exists(Store.FilePath)) Store.Save(Data);
+                    if (initial && (!File.Exists(Store.FilePath) || Store.NeedsProtection)) Store.Save(Data);
                     if (pageIndex == DepositsPageId && depositsAsOf != now.Date) ShowPage(DepositsPageId);
                     if (pageIndex == 1 && showPlans && Data.PlannedExpenses.Count > 0)
                     {
@@ -1356,7 +1375,8 @@ namespace BudgetDesk
                 ComboBox icon = Icons.Picker(existing == null ? "Other" : existing.Icon);
                 name.Name = "CategoryName"; icon.Name = "CategoryIcon";
                 decimal initialLimit = existing == null ? 0 : Decimal.Round(existing.MonthlyBudgetCzk / Ledger.Rate(Data, Data.BaseCurrency), 2);
-                NumericUpDown budget = Theme.Money(initialLimit); budget.Minimum = 0;
+                NumericUpDown budget = Theme.Money(0); budget.Minimum = 0;
+                budget.Maximum = Math.Max(budget.Maximum, initialLimit); budget.Value = initialLimit;
                 f.Field(UiText.Get("Category name"), name); f.Field(UiText.Get("Icon"), icon); f.Field(UiText.Get("Monthly budget (") + Data.BaseCurrency + ")", budget);
                 if (existing != null) f.ExtraButton(UiText.Get("Delete category"), delegate {
                     if (!Confirm(UiText.Get("Delete ") + existing.DisplayName + UiText.Get("? Categories in use cannot be deleted."))) throw new BudgetException(UiText.Get("Category kept."));
@@ -1384,13 +1404,13 @@ namespace BudgetDesk
         {
             bool plans = pageIndex == 1 && showPlans, history = pageIndex == 1 && !showPlans && allHistory;
             ActionSafely(delegate { using (SaveFileDialog f = new SaveFileDialog { Filter = UiText.Get("CSV file (*.csv)|*.csv"), FileName = plans ? "BudgetDesk-planned-expenses.csv" : history ? "BudgetDesk-history-results.csv" : "BudgetDesk-" + selectedMonth.ToString("yyyy-MM") + ".csv" })
-                if (f.ShowDialog(this) == DialogResult.OK) { BudgetStore.ExportCsv(f.FileName, plans ? BudgetStore.PlansCsv(Data) : history ? BudgetStore.SearchCsv(Data, BuildEntrySearch()) : BudgetStore.Csv(Data, selectedMonth)); status.Text = plans ? UiText.Get("All pending one-off plans exported, irrespective of filters.") : history ? UiText.Get("All matching history entries exported, across every page.") : UiText.Get("Monthly CSV exported. It includes all entries in the selected month."); }
+                if (f.ShowDialog(this) == DialogResult.OK && PrivacyConsent.ConfirmExport(this)) { BudgetStore.ExportCsv(f.FileName, plans ? BudgetStore.PlansCsv(Data) : history ? BudgetStore.SearchCsv(Data, BuildEntrySearch()) : BudgetStore.Csv(Data, selectedMonth)); status.Text = plans ? UiText.Get("All pending one-off plans exported, irrespective of filters.") : history ? UiText.Get("All matching history entries exported, across every page.") : UiText.Get("Monthly CSV exported. It includes all entries in the selected month."); }
             });
         }
         private void ExportYearCsv()
         {
             ActionSafely(delegate { using (SaveFileDialog f = new SaveFileDialog { Filter = UiText.Get("CSV file (*.csv)|*.csv"), FileName = "BudgetDesk-" + selectedYear + ".csv" })
-                if (f.ShowDialog(this) == DialogResult.OK) { BudgetStore.ExportCsv(f.FileName, BudgetStore.YearCsv(Data, selectedYear)); status.Text = UiText.Get("Year CSV exported. It includes all recorded entries in ") + selectedYear + UiText.Get("; unpaid plans are excluded."); }
+                if (f.ShowDialog(this) == DialogResult.OK && PrivacyConsent.ConfirmExport(this)) { BudgetStore.ExportCsv(f.FileName, BudgetStore.YearCsv(Data, selectedYear)); status.Text = UiText.Get("Year CSV exported. It includes all recorded entries in ") + selectedYear + UiText.Get("; unpaid plans are excluded."); }
             });
         }
         private void Settings()
@@ -1422,7 +1442,7 @@ namespace BudgetDesk
                 openDemo.Click += delegate { ActionSafely(delegate { Process.Start(new ProcessStartInfo { FileName = Application.ExecutablePath, Arguments = "--demo", UseShellExecute = true }); }); }; f.Field(UiText.Get("Try sample data"), openDemo);
                 export.Click += delegate { ActionSafely(delegate {
                     using (SaveFileDialog dialog = new SaveFileDialog { Filter = UiText.Get("Budget Desk backup (*.json)|*.json"), FileName = "BudgetDesk-backup-" + DateTime.Today.ToString("yyyy-MM-dd") + ".json" })
-                        if (dialog.ShowDialog(f) == DialogResult.OK) { BudgetStore.ExportBackup(Data, dialog.FileName); status.Text = UiText.Get("Backup exported."); }
+                        if (dialog.ShowDialog(f) == DialogResult.OK && PrivacyConsent.ConfirmExport(f)) { BudgetStore.ExportBackup(Data, dialog.FileName); status.Text = UiText.Get("Backup exported."); }
                 }); };
                 restore.Click += delegate { ActionSafely(delegate {
                     using (OpenFileDialog dialog = new OpenFileDialog { Filter = UiText.Get("Budget Desk backup (*.json)|*.json") })

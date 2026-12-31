@@ -67,7 +67,7 @@ internal static class WindowsRunner
             using(log=new StreamWriter(new FileStream(result,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(true))) {
                 log.AutoFlush=true;
                 try {
-                    Write("BudgetDesk 2.026.4 Final  |  "+args[2]+"  |  run "+id);
+                    Write("BudgetDesk 2.026.5 Final  |  "+args[2]+"  |  run "+id);
                     Write("UTC "+DateTime.UtcNow.ToString("o")+"  |  OS "+Environment.OSVersion+"  |  CLR "+Environment.Version);
                     Write("Windows build "+Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","unknown"));
                     Write("Framework Release "+Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full","Release","unknown"));
@@ -86,7 +86,7 @@ internal static class WindowsRunner
                         Write("["+name+"] "+(actual ? "Target EXE" : "Compiled source and test data"));
                         string binary=Path.Combine(args[1],name+".exe");
                         Run(args[0],"/nologo /target:exe /platform:anycpu /optimize+ /langversion:5 /codepage:65001 /main:"+name+" /out:"+Q(binary)+
-                            @" /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Xml.dll Source\*.cs Tests\"+name+".cs");
+                            @" /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Xml.dll Source\*.cs Tests\"+name+".cs");
                         string input="";
                         if(actual) input=Q(target);
                         if(name=="FrameworkCompatibilityTests" && rebuilt) input+=" --rebuilt "+image;

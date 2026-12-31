@@ -34,7 +34,7 @@ Expand-Archive -LiteralPath $referenceZip -DestinationPath (Join-Path $work refe
 $references = Join-Path $work 'references/build/.NETFramework/v4.5'
 $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $common = @('/nologo', '/noconfig', '/nostdlib+', '/warn:4', '/warnaserror+', '/langversion:5', '/codepage:65001', '/platform:anycpu', '/optimize+')
-foreach ($name in @('mscorlib','System','System.Core','System.Drawing','System.Windows.Forms','System.Web.Extensions','System.Xml')) { $common += '/reference:' + (Join-Path $references ($name + '.dll')) }
+foreach ($name in @('mscorlib','System','System.Core','System.Drawing','System.Windows.Forms','System.Security','System.Web.Extensions','System.Xml')) { $common += '/reference:' + (Join-Path $references ($name + '.dll')) }
 $sources = @(Get-ChildItem Source -Filter '*.cs' | Sort-Object Name | ForEach-Object FullName)
 $suites = @('LedgerTests','FrameworkCompatibilityTests','UiSmokeTests','QuickEntryTests','StartupSmokeTests','AccountLayoutTests','AccountRefreshTests','ScrollFreeTests','OrderCategoryTests','YearPlanTests','GoalSplitTests','Release110Tests', 'Release120Tests', 'Release130Tests', 'TermDepositTests', 'AccountDeletionTests','ReviewTests','FinalTests','FinalUiTests','PatchTests','SampleTests')
 foreach ($suite in $suites) {

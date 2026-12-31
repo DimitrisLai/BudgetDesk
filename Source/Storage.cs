@@ -12,6 +12,18 @@ namespace BudgetDesk
         public string Folder { get; private set; }
         public string FilePath { get { return Path.Combine(Folder, "budget.json"); } }
         public BudgetStore(string folder) { Folder = folder; }
+        internal bool ProtectWrites { get; set; }
+        internal bool NeedsProtection { get; private set; }
+        private bool keepOriginal;
+        private int previousCategoryCount;
+        internal const int LimitBytes = 40 * 1024 * 1024;
+        private const string SizeError = "Budget files are limited to 40 MiB of UTF-8 JSON. Keep the original file.";
+        private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
+
+        internal static void CheckLength(long bytes)
+        {
+            Ledger.Require(bytes <= LimitBytes, SizeError);
+        }
 
         // A persistent empty file is the lock anchor. Ownership ends with the handle,
         // including after a crash. Never delete or replace the anchor on release.
@@ -45,15 +57,32 @@ namespace BudgetDesk
                 throw new BudgetException(UiText.Get("The budget file changed outside this window. Nothing was saved. Close BudgetDesk and reopen the budget before editing."));
         }
         static JavaScriptSerializer Serializer()
-        { return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024, RecursionLimit = 80 }; }
-        public static string Serialize(BudgetData d) { return Serializer().Serialize(d); }
+        { return new JavaScriptSerializer { MaxJsonLength = LimitBytes, RecursionLimit = 80 }; }
+
+        public static string Serialize(BudgetData d)
+        {
+            string json;
+            try { json = Serializer().Serialize(d); }
+            catch (InvalidOperationException) { throw new BudgetException(SizeError); }
+            CheckLength(Utf8.GetByteCount(json));
+            return json;
+        }
         public static BudgetData Parse(string json)
         {
+            bool changed;
+            return Parse(json, out changed);
+        }
+
+        private static BudgetData Parse(string json, out bool changed)
+        {
+            Ledger.Require(json != null, "The data file is incomplete.");
+            CheckLength(Utf8.GetByteCount(json));
             BudgetData d;
             try { d = Serializer().Deserialize<BudgetData>(json); }
             catch (Exception ex) { throw new BudgetException(UiText.Get("The file could not be read as Budget Desk data. ") + ex.Message); }
+            changed = d != null && (d.SchemaVersion != Ledger.CurrentSchemaVersion || !d.ExtendedCategoriesAdded);
             // Schema 4 prevents older apps from silently dropping payees or templates.
-            // Loading migrates in memory; the first save keeps the old file in Backups.
+            // Loading migrates in memory. The first replacement pins the exact original in Recovery.
             if (d != null && d.SchemaVersion == 1)
             {
                 if (d.PlannedExpenses == null) d.PlannedExpenses = new List<PlannedExpense>();
@@ -93,42 +122,113 @@ namespace BudgetDesk
                 BudgetData.AddStarterCategories(d);
                 Ledger.Validate(d);
             }
+            // Imported JSON may expand when optional fields, escapes or categories
+            // are materialised. Never accept a file we cannot write back.
+            if (changed) Serialize(d);
             return d;
         }
+
         public static BudgetData Clone(BudgetData d) { return Parse(Serialize(d)); }
+
+        private static string Decode(byte[] bytes)
+        {
+            bytes = ProfileProtection.Open(bytes);
+            CheckLength(bytes.Length);
+            using (var reader = new StreamReader(new MemoryStream(bytes), Utf8, true))
+                return reader.ReadToEnd();
+        }
+
+        private static byte[] ReadBytes(FileStream stream)
+        {
+            // DPAPI has bounded overhead. An unprotected file gets no extra allowance.
+            if (stream.Length > LimitBytes + ProfileProtection.MaxOverhead) throw new BudgetException(SizeError);
+            byte[] bytes = new byte[(int)stream.Length];
+            int offset = 0;
+            while (offset < bytes.Length)
+            {
+                int n = stream.Read(bytes, offset, bytes.Length - offset);
+                if (n == 0) throw new EndOfStreamException();
+                offset += n;
+            }
+            return bytes;
+        }
+
         public BudgetData Load()
         {
+            keepOriginal = false; NeedsProtection = false;
+            previousCategoryCount = 0;
             if (!File.Exists(FilePath)) { revision = null; return BudgetData.Empty(); }
             using (var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                if (stream.Length > 32 * 1024 * 1024)
+                if (stream.Length > LimitBytes + ProfileProtection.MaxOverhead)
                 {
                     using (var sha = System.Security.Cryptography.SHA256.Create())
                         revision = Convert.ToBase64String(sha.ComputeHash(stream));
-                    throw new BudgetException(UiText.Get("Select a Budget Desk JSON backup under 32 MB."));
+                    throw new BudgetException(SizeError);
                 }
-                byte[] bytes = new byte[(int)stream.Length];
-                using (var reader = new BinaryReader(stream, Encoding.UTF8, true))
-                {
-                    int offset = 0;
-                    while (offset < bytes.Length)
-                    {
-                        int n = reader.Read(bytes, offset, bytes.Length - offset);
-                        if (n == 0) throw new EndOfStreamException();
-                        offset += n;
-                    }
-                }
+                byte[] bytes = ReadBytes(stream);
                 revision = Fingerprint(bytes);
-                using (var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true))
-                    return Parse(reader.ReadToEnd());
+                bool wasProtected = ProfileProtection.IsProtected(bytes);
+                if (wasProtected) ProtectWrites = true; // never downgrade on a missing preference
+                bool migrated;
+                var d = Parse(Decode(bytes), out migrated);
+                if (!migrated) Serialize(d); // compact inputs may expand as missing fields get defaults
+                NeedsProtection = !wasProtected && ProtectWrites;
+                keepOriginal = migrated || NeedsProtection;
+                previousCategoryCount = d.Categories.Count;
+                return d;
             }
         }
+
         public static BudgetData ReadBackup(string path)
         {
-            FileInfo info = new FileInfo(path);
-            Ledger.Require(info.Exists && info.Length <= 32 * 1024 * 1024, "Select a Budget Desk JSON backup under 32 MB.");
-            return Parse(File.ReadAllText(path, Encoding.UTF8));
+            using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var data = Parse(Decode(ReadBytes(input)));
+                Serialize(data); // preflight fully expanded JSON before any restore
+                return data;
+            }
         }
+
+        // Copy only at the user's explicit request. Preserve the source format
+        // before any category migration or automatic posting takes place.
+        internal void ExportOriginal(string path)
+        {
+            using (var input = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                string json = Decode(ReadBytes(input));
+                CheckLength(Utf8.GetByteCount(json));
+                WriteExport(path, ".json", json, false);
+            }
+        }
+
+        private void PinOriginal()
+        {
+            string folder = Path.Combine(Folder, "Recovery");
+            Directory.CreateDirectory(folder);
+            string id = BitConverter.ToString(Convert.FromBase64String(revision)).Replace("-", "").ToLowerInvariant();
+            string target = Path.Combine(folder, "pre-update-2.26.5-" + id + ".json");
+            string temp = Path.Combine(folder, "copy-" + Ledger.NewId() + ".tmp");
+            try
+            {
+                using (var source = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    bool existing = File.Exists(target);
+                    if (!existing)
+                    {
+                        using (var copy = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                        { source.CopyTo(copy); copy.Flush(true); }
+                    }
+                    using (var copy = File.OpenRead(existing ? target : temp))
+                    using (var sha = System.Security.Cryptography.SHA256.Create())
+                        if (copy.Length != source.Length || Convert.ToBase64String(sha.ComputeHash(copy)) != revision)
+                            throw new BudgetException("The original recovery copy could not be verified. No changes were saved.");
+                    if (!existing) File.Move(temp, target);
+                }
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+
         // A Windows clock tick can span several saves. Keep the existing file
         // format but advance past the newest on-disk timestamp even after restart.
         private const string BackupStamp = "yyyyMMdd-HHmmss-fffffff";
@@ -161,14 +261,19 @@ namespace BudgetDesk
             string temp = Path.Combine(Folder, "writing-" + Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
-                byte[] bytes = new UTF8Encoding(false).GetBytes(Serialize(d));
-                Ledger.Require(bytes.Length <= 32 * 1024 * 1024, "This budget has reached the 32 MB file limit. Export a backup before archiving old history.");
+                byte[] bytes = Utf8.GetBytes(Serialize(d));
+                if (ProtectWrites) bytes = ProfileProtection.Seal(bytes);
                 using (FileStream fs = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 { fs.Write(bytes, 0, bytes.Length); fs.Flush(true); }
                 string nextRevision = Fingerprint(bytes);
                 CheckRevision();
                 if (revision != null)
                 {
+                    if (keepOriginal || (previousCategoryCount > 0 && previousCategoryCount <= 20 && d.Categories.Count > 20))
+                    {
+                        PinOriginal();
+                        CheckRevision();
+                    }
                     string backups = Path.Combine(Folder, "Backups"); Directory.CreateDirectory(backups);
                     string backup = NextBackupPath(backups, DateTime.UtcNow);
                     File.Replace(temp, FilePath, backup);
@@ -182,6 +287,8 @@ namespace BudgetDesk
                     catch (UnauthorizedAccessException) { }
                 }
                 else { File.Move(temp, FilePath); revision = nextRevision; }
+                previousCategoryCount = d.Categories.Count;
+                keepOriginal = false; NeedsProtection = false;
             }
             finally { if (File.Exists(temp)) { try { File.Delete(temp); } catch (IOException) { } } }
         }
@@ -199,7 +306,8 @@ namespace BudgetDesk
             string target = Path.GetFullPath(path);
             Ledger.Require(String.Equals(Path.GetExtension(target), extension, StringComparison.OrdinalIgnoreCase),
                 "Choose a file with the correct export extension.");
-            Ledger.Require(!String.Equals(Path.GetFileName(target), "budget.json", StringComparison.OrdinalIgnoreCase),
+            Ledger.Require(!Path.GetFileName(target).StartsWith("pre-update-", StringComparison.OrdinalIgnoreCase) &&
+                !String.Equals(Path.GetFileName(target), "budget.json", StringComparison.OrdinalIgnoreCase),
                 "Choose a different file name. budget.json is reserved for live data.");
             // Write alongside the destination. A failed write must not truncate an earlier backup.
             string temp = Path.Combine(Path.GetDirectoryName(target), "export-" + Guid.NewGuid().ToString("N") + ".tmp");
